@@ -1,0 +1,29 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}New Request | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <h2>Submit a Support Request</h2>
+
+    <p class="muted">
+        Describe the technology issue and identify its location.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">Submit Request</button>
+
+        <a class="button secondary"
+           href="{% url 'support:request_list' %}">
+            Cancel
+        </a>
+    </form>
+</div>
+
+{% endblock %}

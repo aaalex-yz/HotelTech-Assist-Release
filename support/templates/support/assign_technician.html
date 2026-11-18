@@ -1,0 +1,26 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}Assign Technician | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <h2>Assign Technician</h2>
+
+    <p>Request #{{ support_request.pk }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <button type="submit">Save Assignment</button>
+
+        <a class="button secondary"
+           href="{% url 'support:request_detail' support_request.pk %}">
+            Cancel
+        </a>
+    </form>
+</div>
+
+{% endblock %}

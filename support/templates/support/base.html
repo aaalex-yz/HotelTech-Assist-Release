@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}HotelTech Assist{% endblock %}</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #263445;
+        }
+
+        header {
+            background: #17324d;
+            color: white;
+            padding: 18px 6%;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        nav {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 18px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        .session-bar {
+            background: #e8edf3;
+            padding: 12px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 13px;
+        }
+
+        .session-info {
+            color: #263445;
+        }
+
+        .logout-form {
+            margin: 0;
+        }
+
+        .logout-button {
+            background: #596b7c;
+            color: white;
+            border: none;
+            padding: 8px 13px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            margin-top: 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 13px;
+            border-bottom: 1px solid #e5e9ef;
+        }
+
+        th {
+            background: #f4f6f9;
+        }
+
+        a {
+            color: #1769aa;
+        }
+
+        button, .button {
+            display: inline-block;
+            background: #1769aa;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .secondary {
+            background: #596b7c;
+        }
+
+        form p {
+            margin-bottom: 18px;
+        }
+
+        input, select, textarea {
+            display: block;
+            width: 100%;
+            max-width: 600px;
+            padding: 10px;
+            margin-top: 6px;
+            border: 1px solid #ccd4dd;
+            border-radius: 5px;
+        }
+
+        .message {
+            padding: 12px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            background: #e5f3e8;
+        }
+
+        .errorlist {
+            color: #b42318;
+        }
+
+        .muted {
+            color: #6b7785;
+            font-size: 13px;
+        }
+
+        footer {
+            text-align: center;
+            color: #778391;
+            padding: 25px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            .session-bar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            table {
+                font-size: 12px;
+            }
+
+            th, td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>HotelTech Assist</h1>
+
+    <nav>
+        <a href="{% url 'support:request_list' %}">
+            Support Requests
+        </a>
+
+        <a href="{% url 'support:create_request' %}">
+            New Request
+        </a>
+
+        {% if user.is_staff %}
+            <a href="{% url 'admin:index' %}">
+                Administration
+            </a>
+        {% endif %}
+    </nav>
+</header>
+
+{% if user.is_authenticated %}
+    <div class="session-bar">
+
+        <div class="session-info">
+            <strong>Signed in as:</strong> {{ user.username }}
+            |
+            {{ user.work_email }}
+            |
+            {% if user.role %}
+                {{ user.role.role_name }}
+            {% else %}
+                No role assigned
+            {% endif %}
+            |
+            {% if user.department %}
+                {{ user.department.department_name }}
+            {% else %}
+                No department assigned
+            {% endif %}
+        </div>
+
+        <form method="post"
+              action="{% url 'logout' %}"
+              class="logout-form">
+
+            {% csrf_token %}
+
+            <button type="submit" class="logout-button">
+                Sign Out
+            </button>
+
+        </form>
+
+    </div>
+{% endif %}
+
+<main>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    {% block content %}{% endblock %}
+
+</main>
+
+<footer>
+    HotelTech Assist | Internal Technology Support Prototype
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,65 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}Support Requests | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+    <h2>Support Requests</h2>
+    <p class="muted">
+        View and manage technology support requests.
+    </p>
+
+    <a class="button" href="{% url 'support:create_request' %}">
+        Submit New Request
+    </a>
+</div>
+
+<div class="card">
+
+    {% if requests %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Request</th>
+                <th>Location</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Assigned Technician</th>
+                <th></th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for item in requests %}
+            <tr>
+                <td>#{{ item.id }}</td>
+                <td>{{ item.location }}</td>
+                <td>{{ item.get_priority_display }}</td>
+                <td>{{ item.get_status_display }}</td>
+                <td>
+                    {% if item.assigned_to %}
+                        {{ item.assigned_to.username }}
+                    {% else %}
+                        Unassigned
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="{% url 'support:request_detail' item.pk %}">
+                        View
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% else %}
+        <p>No support requests found.</p>
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,93 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}Request #{{ support_request.pk }} | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <h2>Request #{{ support_request.pk }}</h2>
+
+    <p><strong>Reporter:</strong> {{ support_request.reporter.username }}</p>
+    <p><strong>Location:</strong> {{ support_request.location }}</p>
+
+    <p>
+        <strong>Asset:</strong>
+        {% if support_request.asset %}
+            {{ support_request.asset.asset_tag }}
+        {% else %}
+            Not specified
+        {% endif %}
+    </p>
+
+    <p><strong>Priority:</strong> {{ support_request.get_priority_display }}</p>
+    <p><strong>Status:</strong> {{ support_request.get_status_display }}</p>
+
+    <p>
+        <strong>Assigned Technician:</strong>
+        {% if support_request.assigned_to %}
+            {{ support_request.assigned_to.username }}
+        {% else %}
+            Unassigned
+        {% endif %}
+    </p>
+
+    <hr>
+
+    <h3>Description</h3>
+    <p>{{ support_request.description|linebreaksbr }}</p>
+
+    {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+        <a class="button"
+           href="{% url 'support:assign_technician' support_request.pk %}">
+            Assign Technician
+        </a>
+    {% endif %}
+
+    {% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+        <a class="button"
+           href="{% url 'support:update_status' support_request.pk %}">
+            Update Status
+        </a>
+    {% endif %}
+
+</div>
+
+<div class="card">
+    <h3>Activity History</h3>
+
+    {% for activity in activities %}
+        <div>
+            <strong>{{ activity.activity_type }}</strong>
+            <p>{{ activity.details|linebreaksbr }}</p>
+            <p class="muted">
+                {{ activity.user.username }} |
+                {{ activity.recorded_at|date:"d M Y, H:i" }}
+            </p>
+            <hr>
+        </div>
+    {% empty %}
+        <p>No activity has been recorded.</p>
+    {% endfor %}
+</div>
+
+{% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+
+<div class="card">
+    <h3>Record Activity</h3>
+
+    <form method="post"
+          action="{% url 'support:add_activity' support_request.pk %}">
+        {% csrf_token %}
+        {{ activity_form.as_p }}
+
+        <button type="submit">Add Activity</button>
+    </form>
+</div>
+
+{% endif %}
+
+<a href="{% url 'support:request_list' %}">Back to requests</a>
+
+{% endblock %}

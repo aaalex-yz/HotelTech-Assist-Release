@@ -1,0 +1,43 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}Update Status | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <h2>Update Request Status</h2>
+
+    <p>
+        <strong>Request:</strong> #{{ support_request.pk }}
+    </p>
+
+    <p>
+        <strong>Current status:</strong>
+        {{ support_request.get_status_display }}
+    </p>
+
+    <p class="muted">
+        Select an authorised next status and provide
+        an explanation for the change.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Update Status
+        </button>
+
+        <a class="button secondary"
+           href="{% url 'support:request_detail' support_request.pk %}">
+            Cancel
+        </a>
+    </form>
+
+</div>
+
+{% endblock %}
