@@ -82,11 +82,15 @@ def visible_requests(user):
 
 @login_required
 def request_list(request):
-    requests = visible_requests(request.user).select_related(
-        "reporter",
-        "assigned_to",
-        "location",
-        "asset",
+    requests = (
+        visible_requests(request.user)
+        .select_related(
+            "reporter",
+            "assigned_to",
+            "location",
+            "asset",
+        )
+        .order_by("-id")
     )
 
     return render(

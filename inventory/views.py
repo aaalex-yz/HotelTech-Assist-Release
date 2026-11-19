@@ -2,7 +2,11 @@ from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
-from accounts.permissions import Roles, role_required
+from accounts.permissions import (
+    Roles,
+    role_required,
+    user_has_role,
+)
 from .forms import AssetForm
 from .models import Asset
 
@@ -76,6 +80,7 @@ def asset_create(request):
 
 
 
+
 @role_required(
     Roles.STAFF,
     Roles.TECHNICIAN,
@@ -88,12 +93,36 @@ def asset_detail(request, pk):
         pk=pk,
     )
 
+    related_requests = asset.support_requests.all()
+
+    if not user_has_role(
+        request.user,
+        Roles.MANAGER,
+        Roles.ADMINISTRATOR,
+    ):
+        if user_has_role(request.user, Roles.TECHNICIAN):
+            related_requests = related_requests.filter(
+                assigned_to=request.user
+            )
+        else:
+            related_requests = related_requests.filter(
+                reporter=request.user
+            )
+
+    related_requests = (
+        related_requests
+        .select_related("reporter", "assigned_to")
+        .order_by("-id")
+    )
+
     return render(
         request,
         "inventory/asset_detail.html",
-        {"asset": asset},
+        {
+            "asset": asset,
+            "related_requests": related_requests,
+        },
     )
-
 
 
 @role_required(

@@ -3,6 +3,7 @@ from django.urls import reverse
 
 from accounts.models import Role, User
 from accounts.permissions import Roles
+from support.models import SupportRequest
 
 from .models import Asset, AssetCategory, Location
 
@@ -542,3 +543,174 @@ class AssetWorkflowTests(TestCase):
 
         self.assertContains(response, "Edit Technology Asset")
         self.assertContains(response, "Save Changes")
+
+    def create_support_request(
+        self,
+        description,
+        reporter,
+        assigned_to=None,
+    ):
+        return SupportRequest.objects.create(
+            reporter=reporter,
+            assigned_to=assigned_to,
+            asset=self.existing_asset,
+            location=self.location,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+            description=description,
+        )
+
+    # IT21: Staff can only see requests they reported for an asset
+
+    def test_staff_only_sees_own_asset_support_requests(self):
+        other_staff = self.create_user(
+            "other_staff",
+            "other_staff@test.com",
+            self.staff_role,
+        )
+
+        self.create_support_request(
+            "STAFF-OWNED-HISTORY-REQUEST",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        self.create_support_request(
+            "OTHER-STAFF-HISTORY-REQUEST",
+            reporter=other_staff,
+            assigned_to=self.technician,
+        )
+
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse(
+                "inventory:asset_detail",
+                args=[self.existing_asset.pk],
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "STAFF-OWNED-HISTORY-REQUEST",
+        )
+        self.assertNotContains(
+            response,
+            "OTHER-STAFF-HISTORY-REQUEST",
+        )
+
+    # IT22: Technicians can only see requests assigned to them
+
+    def test_technician_only_sees_assigned_asset_support_requests(self):
+        other_staff = self.create_user(
+            "other_staff",
+            "other_staff@test.com",
+            self.staff_role,
+        )
+
+        other_technician = self.create_user(
+            "other_technician",
+            "other_technician@test.com",
+            self.technician_role,
+        )
+
+        self.create_support_request(
+            "TECHNICIAN-ASSIGNED-HISTORY-REQUEST",
+            reporter=other_staff,
+            assigned_to=self.technician,
+        )
+
+        self.create_support_request(
+            "OTHER-TECHNICIAN-HISTORY-REQUEST",
+            reporter=self.staff,
+            assigned_to=other_technician,
+        )
+
+        self.create_support_request(
+            "UNASSIGNED-HISTORY-REQUEST",
+            reporter=self.staff,
+            assigned_to=None,
+        )
+
+        self.client.force_login(self.technician)
+
+        response = self.client.get(
+            reverse(
+                "inventory:asset_detail",
+                args=[self.existing_asset.pk],
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            "TECHNICIAN-ASSIGNED-HISTORY-REQUEST",
+        )
+        self.assertNotContains(
+            response,
+            "OTHER-TECHNICIAN-HISTORY-REQUEST",
+        )
+        self.assertNotContains(
+            response,
+            "UNASSIGNED-HISTORY-REQUEST",
+        )
+
+    # IT23: Managers and Administrators can see all asset requests
+
+    def test_manager_and_admin_see_all_asset_support_requests(self):
+        other_staff = self.create_user(
+            "other_staff",
+            "other_staff@test.com",
+            self.staff_role,
+        )
+
+        other_technician = self.create_user(
+            "other_technician",
+            "other_technician@test.com",
+            self.technician_role,
+        )
+
+        self.create_support_request(
+            "MANAGER-ADMIN-STAFF-REQUEST",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        self.create_support_request(
+            "MANAGER-ADMIN-OTHER-STAFF-REQUEST",
+            reporter=other_staff,
+            assigned_to=other_technician,
+        )
+
+        self.create_support_request(
+            "MANAGER-ADMIN-UNASSIGNED-REQUEST",
+            reporter=other_staff,
+            assigned_to=None,
+        )
+
+        for user in (self.manager, self.admin):
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.get(
+                    reverse(
+                        "inventory:asset_detail",
+                        args=[self.existing_asset.pk],
+                    )
+                )
+
+                self.assertEqual(response.status_code, 200)
+
+                self.assertContains(
+                    response,
+                    "MANAGER-ADMIN-STAFF-REQUEST",
+                )
+                self.assertContains(
+                    response,
+                    "MANAGER-ADMIN-OTHER-STAFF-REQUEST",
+                )
+                self.assertContains(
+                    response,
+                    "MANAGER-ADMIN-UNASSIGNED-REQUEST",
+                )

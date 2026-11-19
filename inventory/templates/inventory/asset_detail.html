@@ -67,4 +67,77 @@
 
 </div>
 
+
+<div class="card">
+
+    <h2>Support Request History</h2>
+
+    <p class="muted">
+        Support requests associated with this technology asset.
+    </p>
+
+    {% if related_requests %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Request</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Reported By</th>
+                    <th>Assigned Technician</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for support_request in related_requests %}
+                    <tr>
+                        <td>
+                            <strong>
+                                <a href="{% url 'support:request_detail' support_request.pk %}">
+                                    #{{ support_request.pk }}
+                                </a>
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ support_request.get_priority_display }}
+                        </td>
+
+                        <td>
+                            {{ support_request.get_status_display }}
+                        </td>
+
+                        <td>
+                            {{ support_request.reporter.username }}
+                        </td>
+
+                        <td>
+                            {% if support_request.assigned_to %}
+                                {{ support_request.assigned_to.username }}
+                            {% else %}
+                                <span class="muted">Unassigned</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td colspan="5">
+                            <span class="muted">Description:</span>
+                            {{ support_request.description|truncatewords:20 }}
+                        </td>
+                    </tr>
+
+                {% endfor %}
+            </tbody>
+        </table>
+
+    {% else %}
+
+        <p>No associated support requests are available.</p>
+
+    {% endif %}
+
+</div>
+
 {% endblock %}
