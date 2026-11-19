@@ -3,13 +3,24 @@ from django import forms
 
 from accounts.permissions import Roles
 from accounts.models import User
-from inventory.models import Asset
+from inventory.models import Asset, Location
 from .models import SupportRequest, RequestActivity
 
 
 class SupportRequestForm(forms.ModelForm):
+
+    priority = forms.ChoiceField(
+        choices=[
+            ("", "- Select priority -"),
+            *SupportRequest.Priority.choices,
+        ],
+        label="Priority",
+        required=True,
+    )
+
     class Meta:
         model = SupportRequest
+
         fields = (
             "location",
             "asset",
@@ -22,6 +33,35 @@ class SupportRequestForm(forms.ModelForm):
                 attrs={"rows": 4}
             ),
         }
+
+        labels = {
+            "location": "Hotel Location",
+            "asset": "Related Asset",
+            "description": "Issue Description",
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["location"].queryset = (
+            Location.objects.order_by("location_code")
+        )
+
+        self.fields["location"].empty_label = (
+            "- Select hotel location -"
+        )
+
+        self.fields["asset"].queryset = (
+            Asset.objects.order_by("asset_tag")
+        )
+
+        self.fields["asset"].empty_label = (
+            "- Select asset (optional) -"
+        )
+
+        # Require an explicit priority selection for new requests.
+        if not self.is_bound and not self.instance.pk:
+            self.initial["priority"] = ""
 
     def clean(self):
         cleaned_data = super().clean()
@@ -40,6 +80,7 @@ class SupportRequestForm(forms.ModelForm):
 
 
 class AssignTechnicianForm(forms.Form):
+
     technician = forms.ModelChoiceField(
         queryset=User.objects.none(),
         required=False,
@@ -57,8 +98,8 @@ class AssignTechnicianForm(forms.Form):
         )
 
 
-
 class StatusUpdateForm(forms.Form):
+
     status = forms.ChoiceField(
         choices=SupportRequest.Status.choices,
         label="New status",
@@ -80,8 +121,8 @@ class StatusUpdateForm(forms.Form):
             ]
 
 
-
 class ActivityForm(forms.ModelForm):
+
     class Meta:
         model = RequestActivity
         fields = ("details",)

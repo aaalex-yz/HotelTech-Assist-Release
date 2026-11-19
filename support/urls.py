@@ -1,4 +1,3 @@
-
 from django.urls import path
 
 from . import views
@@ -11,6 +10,11 @@ urlpatterns = [
         "",
         views.request_list,
         name="request_list",
+    ),
+    path(
+        "dashboard/",
+        views.management_dashboard,
+        name="management_dashboard",
     ),
     path(
         "create/",

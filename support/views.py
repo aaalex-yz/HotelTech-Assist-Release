@@ -2,6 +2,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Count
+from inventory.models import Asset
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import Roles, role_required, user_has_role
@@ -77,6 +79,165 @@ def visible_requests(user):
 
     raise PermissionDenied(
         "Your account does not have an authorised role."
+    )
+
+
+@role_required(
+    Roles.MANAGER,
+    Roles.ADMINISTRATOR,
+)
+def management_dashboard(request):
+    requests = SupportRequest.objects.all()
+    assets = Asset.objects.all()
+
+    active_statuses = (
+        SupportRequest.Status.OPEN,
+        SupportRequest.Status.IN_PROGRESS,
+        SupportRequest.Status.ON_HOLD,
+    )
+
+    # Support request counts by priority.
+    priority_totals = dict(
+        requests.values("priority")
+        .annotate(total=Count("id"))
+        .values_list("priority", "total")
+    )
+
+    # Support request counts by status.
+    status_totals = dict(
+        requests.values("status")
+        .annotate(total=Count("id"))
+        .values_list("status", "total")
+    )
+
+    # Asset counts by operational status.
+    asset_status_totals = dict(
+        assets.values("asset_status")
+        .annotate(total=Count("id"))
+        .values_list("asset_status", "total")
+    )
+
+    total_requests = requests.count()
+    total_assets = assets.count()
+
+    priority_summary = [
+        {
+            "label": label,
+            "total": priority_totals.get(value, 0),
+            "percentage": (
+                round(
+                    priority_totals.get(value, 0)
+                    / total_requests * 100
+                )
+                if total_requests
+                else 0
+            ),
+        }
+        for value, label in SupportRequest.Priority.choices
+    ]
+
+    status_summary = [
+        {
+            "label": label,
+            "total": status_totals.get(value, 0),
+            "percentage": (
+                round(
+                    status_totals.get(value, 0)
+                    / total_requests * 100
+                )
+                if total_requests
+                else 0
+            ),
+        }
+        for value, label in SupportRequest.Status.choices
+    ]
+
+    asset_status_summary = [
+        {
+            "label": label,
+            "total": asset_status_totals.get(value, 0),
+            "percentage": (
+                round(
+                    asset_status_totals.get(value, 0)
+                    / total_assets * 100
+                )
+                if total_assets
+                else 0
+            ),
+        }
+        for value, label in Asset.AssetStatus.choices
+    ]
+
+    active_requests = requests.filter(
+        status__in=active_statuses
+    )
+
+    high_priority_active_requests = active_requests.filter(
+        priority__in=(
+            SupportRequest.Priority.HIGH,
+            SupportRequest.Priority.CRITICAL,
+        )
+    ).count()
+
+    unassigned_active_requests = active_requests.filter(
+        assigned_to__isnull=True
+    ).count()
+
+    location_summary = (
+        requests.values("location__location_code")
+        .annotate(total=Count("id"))
+        .order_by("-total", "location__location_code")[:5]
+    )
+
+    recent_requests = (
+        requests.select_related(
+            "location",
+            "asset",
+            "assigned_to",
+        )
+        .order_by("-id")[:8]
+    )
+
+    recent_activity = (
+        RequestActivity.objects.select_related(
+            "request",
+            "user",
+        )
+        .order_by("-recorded_at")[:8]
+    )
+
+    context = {
+        "total_requests": total_requests,
+        "open_requests": requests.filter(
+            status=SupportRequest.Status.OPEN
+        ).count(),
+        "in_progress_requests": requests.filter(
+            status=SupportRequest.Status.IN_PROGRESS
+        ).count(),
+        "on_hold_requests": requests.filter(
+            status=SupportRequest.Status.ON_HOLD
+        ).count(),
+        "high_priority_active_requests": high_priority_active_requests,
+        "unassigned_active_requests": unassigned_active_requests,
+        "total_assets": total_assets,
+        "active_assets": assets.filter(
+            asset_status=Asset.AssetStatus.ACTIVE
+        ).count(),
+        "maintenance_assets": assets.filter(
+            asset_status=Asset.AssetStatus.UNDER_MAINTENANCE
+        ).count(),
+        "priority_summary": priority_summary,
+        "status_summary": status_summary,
+        "asset_status_summary": asset_status_summary,
+        "location_summary": location_summary,
+        "recent_requests": recent_requests,
+        "recent_activity": recent_activity,
+    }
+
+    return render(
+        request,
+        "support/dashboard.html",
+        context,
     )
 
 

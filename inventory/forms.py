@@ -6,8 +6,19 @@ from .models import Asset, AssetCategory, Location
 
 
 class AssetForm(forms.ModelForm):
+
+    asset_status = forms.ChoiceField(
+        choices=[
+            ("", "- Select operational status -"),
+            *Asset.AssetStatus.choices,
+        ],
+        label="Operational Status",
+        required=True,
+    )
+
     class Meta:
         model = Asset
+
         fields = (
             "asset_tag",
             "category",
@@ -28,7 +39,6 @@ class AssetForm(forms.ModelForm):
             "asset_tag": "Asset Tag",
             "category": "Asset Category",
             "location": "Hotel Location",
-            "asset_status": "Operational Status",
         }
 
     def __init__(self, *args, **kwargs):
@@ -37,6 +47,7 @@ class AssetForm(forms.ModelForm):
         self.fields["category"].queryset = (
             AssetCategory.objects.order_by("category_name")
         )
+
         self.fields["category"].empty_label = (
             "- Select asset category -"
         )
@@ -44,24 +55,15 @@ class AssetForm(forms.ModelForm):
         self.fields["location"].queryset = (
             Location.objects.order_by("location_code")
         )
+
         self.fields["location"].empty_label = (
             "- Select hotel location -"
         )
 
-        # Require an explicit status selection for new assets.
-        if not self.instance.pk:
-            status_field = self.fields["asset_status"]
-
-            status_field.choices = [
-                ("", "- Select operational status -"),
-                *[
-                    choice
-                    for choice in status_field.choices
-                    if choice[0] != ""
-                ],
-            ]
-
-            status_field.initial = ""
+        # New assets require an explicit status selection.
+        # Existing assets retain their saved status when edited.
+        if not self.is_bound and not self.instance.pk:
+            self.initial["asset_status"] = ""
 
     def clean_asset_tag(self):
         asset_tag = self.cleaned_data["asset_tag"].strip().upper()

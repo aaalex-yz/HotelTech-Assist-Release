@@ -1,0 +1,452 @@
+{% extends "support/base.html" %}
+
+{% block title %}Management Dashboard | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<style>
+    .dashboard-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 22px;
+    }
+
+    .dashboard-heading h2 {
+        margin-bottom: 5px;
+    }
+
+    /* Metric cards */
+
+    .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .metric-card {
+        background: white;
+        padding: 20px;
+        border: 1px solid #e5e9ef;
+        border-left: 3px solid #b8c7d6;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .metric-card .metric-label {
+        display: block;
+        color: #6b7785;
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+
+    .metric-card .metric-value {
+        font-size: 28px;
+        font-weight: bold;
+        color: #17324d;
+    }
+
+    .metric-card .metric-note {
+        display: block;
+        margin-top: 6px;
+        color: #6b7785;
+        font-size: 12px;
+    }
+
+    /* Dashboard layout */
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 20px;
+        align-items: start;
+    }
+
+    /* Distribution summaries */
+
+    .summary-row {
+        margin-bottom: 17px;
+    }
+
+    .summary-label {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 13px;
+        margin-bottom: 6px;
+    }
+
+    .summary-label strong {
+        color: #17324d;
+    }
+
+    /* Consistent brand-blue progress bars */
+
+    .summary-progress {
+        display: block;
+        width: 100%;
+        height: 9px;
+        border: none;
+        border-radius: 10px;
+        overflow: hidden;
+        background: #e8edf3;
+        appearance: none;
+        -webkit-appearance: none;
+        accent-color: #1769aa;
+    }
+
+    .summary-progress::-webkit-progress-bar {
+        background: #e8edf3;
+        border-radius: 10px;
+    }
+
+    .summary-progress::-webkit-progress-value {
+        background: #1769aa;
+        border-radius: 10px;
+    }
+
+    .summary-progress::-moz-progress-bar {
+        background: #1769aa;
+        border-radius: 10px;
+    }
+
+    .summary-percentage {
+        display: block;
+        text-align: right;
+        color: #6b7785;
+        font-size: 11px;
+        margin-top: 4px;
+    }
+
+    /* Tables */
+
+    .table-wrap {
+        overflow-x: auto;
+    }
+
+    .dashboard-table {
+        min-width: 580px;
+        font-size: 13px;
+    }
+
+    .dashboard-table th,
+    .dashboard-table td {
+        padding: 11px 9px;
+    }
+
+    .dashboard-section-title {
+        margin-bottom: 5px;
+    }
+
+    .dashboard-empty {
+        color: #6b7785;
+        font-size: 13px;
+    }
+
+    /* Responsive layout */
+
+    @media (max-width: 600px) {
+        .metric-card {
+            padding: 15px;
+        }
+
+        .metric-card .metric-value {
+            font-size: 24px;
+        }
+    }
+</style>
+
+
+<!-- Dashboard heading -->
+
+<div class="dashboard-heading">
+    <div>
+        <h2>Management Dashboard</h2>
+        <p class="muted">
+            Overview of technology support operations and hotel assets.
+        </p>
+    </div>
+
+    <a href="{% url 'support:request_list' %}" class="button">
+        View All Requests
+    </a>
+</div>
+
+
+<!-- Operational metrics -->
+
+<div class="metric-grid">
+
+    <div class="metric-card">
+        <span class="metric-label">Total Support Requests</span>
+        <span class="metric-value">{{ total_requests }}</span>
+        <span class="metric-note">All recorded requests</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Open Requests</span>
+        <span class="metric-value">{{ open_requests }}</span>
+        <span class="metric-note">Awaiting investigation</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">In Progress</span>
+        <span class="metric-value">{{ in_progress_requests }}</span>
+        <span class="metric-note">Currently being investigated</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">High Priority Active</span>
+        <span class="metric-value">{{ high_priority_active_requests }}</span>
+        <span class="metric-note">High and Critical priority</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Unassigned Active</span>
+        <span class="metric-value">{{ unassigned_active_requests }}</span>
+        <span class="metric-note">Require technician assignment</span>
+    </div>
+
+    <div class="metric-card">
+        <span class="metric-label">Registered Assets</span>
+        <span class="metric-value">{{ total_assets }}</span>
+        <span class="metric-note">
+            {{ active_assets }} currently active
+        </span>
+    </div>
+
+</div>
+
+
+<!-- Distribution summaries -->
+
+<div class="dashboard-grid">
+
+    <!-- Requests by Priority -->
+
+    <div class="card">
+        <h3 class="dashboard-section-title">Requests by Priority</h3>
+        <p class="muted">Distribution across all priority levels.</p>
+
+        {% for item in priority_summary %}
+            <div class="summary-row">
+                <div class="summary-label">
+                    <span>{{ item.label }}</span>
+                    <strong>{{ item.total }}</strong>
+                </div>
+
+                <progress
+                    class="summary-progress"
+                    value="{{ item.percentage }}"
+                    max="100"
+                    aria-label="{{ item.label }} percentage">
+                    {{ item.percentage }}%
+                </progress>
+
+                <span class="summary-percentage">
+                    {{ item.percentage }}%
+                </span>
+            </div>
+        {% empty %}
+            <p class="dashboard-empty">No priority data available.</p>
+        {% endfor %}
+    </div>
+
+
+    <!-- Requests by Status -->
+
+    <div class="card">
+        <h3 class="dashboard-section-title">Requests by Status</h3>
+        <p class="muted">Current support request lifecycle distribution.</p>
+
+        {% for item in status_summary %}
+            <div class="summary-row">
+                <div class="summary-label">
+                    <span>{{ item.label }}</span>
+                    <strong>{{ item.total }}</strong>
+                </div>
+
+                <progress
+                    class="summary-progress"
+                    value="{{ item.percentage }}"
+                    max="100"
+                    aria-label="{{ item.label }} percentage">
+                    {{ item.percentage }}%
+                </progress>
+
+                <span class="summary-percentage">
+                    {{ item.percentage }}%
+                </span>
+            </div>
+        {% empty %}
+            <p class="dashboard-empty">No status data available.</p>
+        {% endfor %}
+    </div>
+
+
+    <!-- Assets by Operational Status -->
+
+    <div class="card">
+        <h3 class="dashboard-section-title">Assets by Operational Status</h3>
+        <p class="muted">Current registered asset condition.</p>
+
+        {% for item in asset_status_summary %}
+            <div class="summary-row">
+                <div class="summary-label">
+                    <span>{{ item.label }}</span>
+                    <strong>{{ item.total }}</strong>
+                </div>
+
+                <progress
+                    class="summary-progress"
+                    value="{{ item.percentage }}"
+                    max="100"
+                    aria-label="{{ item.label }} percentage">
+                    {{ item.percentage }}%
+                </progress>
+
+                <span class="summary-percentage">
+                    {{ item.percentage }}%
+                </span>
+            </div>
+        {% empty %}
+            <p class="dashboard-empty">No asset data available.</p>
+        {% endfor %}
+    </div>
+
+</div>
+
+
+<!-- Location distribution -->
+
+<div class="card">
+    <h3 class="dashboard-section-title">Requests by Hotel Location</h3>
+    <p class="muted">
+        Locations with the highest number of recorded support requests.
+    </p>
+
+    {% if location_summary %}
+        <div class="table-wrap">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Hotel Location</th>
+                        <th>Total Requests</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in location_summary %}
+                        <tr>
+                            <td>{{ item.location__location_code }}</td>
+                            <td>{{ item.total }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="dashboard-empty">No location data available.</p>
+    {% endif %}
+</div>
+
+
+<!-- Recent support requests -->
+
+<div class="card">
+    <h3 class="dashboard-section-title">Recent Support Requests</h3>
+    <p class="muted">The eight most recently recorded requests.</p>
+
+    {% if recent_requests %}
+        <div class="table-wrap">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Request</th>
+                        <th>Location</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Assigned Technician</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in recent_requests %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'support:request_detail' item.pk %}">
+                                    #{{ item.pk }}
+                                </a>
+                            </td>
+
+                            <td>{{ item.location.location_code }}</td>
+                            <td>{{ item.get_priority_display }}</td>
+                            <td>{{ item.get_status_display }}</td>
+
+                            <td>
+                                {% if item.assigned_to %}
+                                    {{ item.assigned_to.username }}
+                                {% else %}
+                                    Unassigned
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="dashboard-empty">No support requests recorded yet.</p>
+    {% endif %}
+</div>
+
+
+<!-- Recent activity -->
+
+<div class="card">
+    <h3 class="dashboard-section-title">Recent Activity</h3>
+    <p class="muted">The eight most recently recorded support activities.</p>
+
+    {% if recent_activity %}
+        <div class="table-wrap">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Date and Time</th>
+                        <th>Request</th>
+                        <th>Activity</th>
+                        <th>Recorded By</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for activity in recent_activity %}
+                        <tr>
+                            <td>
+                                {{ activity.recorded_at|date:"d M Y, H:i" }}
+                            </td>
+
+                            <td>
+                                <a href="{% url 'support:request_detail' activity.request.pk %}">
+                                    #{{ activity.request.pk }}
+                                </a>
+                            </td>
+
+                            <td>{{ activity.activity_type }}</td>
+                            <td>{{ activity.user.username }}</td>
+                            <td>{{ activity.details|truncatewords:12 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="dashboard-empty">No activity has been recorded yet.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

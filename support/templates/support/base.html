@@ -123,10 +123,79 @@
             text-decoration: none;
             cursor: pointer;
             font-size: 14px;
+            transition:
+                background-color 160ms ease,
+                box-shadow 160ms ease,
+                transform 160ms ease;
         }
+
+        /* Primary button interactions */
+
+        button:not(.logout-button):hover:not(:disabled),
+        .button:not(.secondary):hover {
+            background: #12558a;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 7px rgba(23, 50, 77, 0.18);
+        }
+
+        button:not(.logout-button):active:not(:disabled),
+        .button:not(.secondary):active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        /* Secondary button interactions */
 
         .secondary {
             background: #596b7c;
+        }
+
+        .secondary:hover {
+            background: #465565;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 7px rgba(23, 50, 77, 0.15);
+        }
+
+        /* Sign-out button interactions */
+
+        .logout-button {
+            transition:
+                background-color 160ms ease,
+                box-shadow 160ms ease,
+                transform 160ms ease;
+        }
+
+        .logout-button:hover {
+            background: #465565;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 7px rgba(23, 50, 77, 0.15);
+        }
+
+        .logout-button:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        /* Keyboard accessibility */
+
+        button:focus-visible,
+        .button:focus-visible {
+            outline: 3px solid #8ab4d8;
+            outline-offset: 3px;
+        }
+
+        /* Respect reduced-motion preferences */
+
+        @media (prefers-reduced-motion: reduce) {
+            button,
+            .button {
+                transition: none;
+            }
+
+            button:hover,
+            .button:hover {
+                transform: none;
+            }
         }
 
         form p {
@@ -188,7 +257,21 @@
 <header>
     <h1>HotelTech Assist</h1>
 
-    <nav>
+        <nav>
+        {% if user.is_authenticated %}
+            {% if user.is_superuser %}
+                <a href="{% url 'support:management_dashboard' %}">
+                    Management Dashboard
+                </a>
+            {% elif user.role %}
+                {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+                    <a href="{% url 'support:management_dashboard' %}">
+                        Management Dashboard
+                    </a>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+
         <a href="{% url 'support:request_list' %}">
             Support Requests
         </a>
