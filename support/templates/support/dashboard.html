@@ -354,6 +354,51 @@
 </div>
 
 
+<!-- Repeated incidents by asset -->
+
+<div class="card">
+    <h3 class="dashboard-section-title">Repeated Incidents by Asset</h3>
+    <p class="muted">
+        Assets associated with two or more recorded support requests.
+        Active incidents are shown separately from the historical total.
+    </p>
+
+    {% if repeated_asset_incidents %}
+        <div class="table-wrap">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Asset Tag</th>
+                        <th>Asset Category</th>
+                        <th>Total Incidents</th>
+                        <th>Active Incidents</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in repeated_asset_incidents %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'inventory:asset_detail' item.asset_id %}">
+                                    {{ item.asset__asset_tag }}
+                                </a>
+                            </td>
+
+                            <td>{{ item.asset__category__category_name }}</td>
+                            <td>{{ item.incident_count }}</td>
+                            <td>{{ item.active_incident_count }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="dashboard-empty">
+            No assets currently have multiple recorded support incidents.
+        </p>
+    {% endif %}
+</div>
+
 <!-- Recent support requests -->
 
 <div class="card">
@@ -367,6 +412,7 @@
                     <tr>
                         <th>Request</th>
                         <th>Location</th>
+                        <th>Related Asset</th>
                         <th>Priority</th>
                         <th>Status</th>
                         <th>Assigned Technician</th>
@@ -383,6 +429,17 @@
                             </td>
 
                             <td>{{ item.location.location_code }}</td>
+
+                            <td>
+                                {% if item.asset %}
+                                    <a href="{% url 'inventory:asset_detail' item.asset.pk %}">
+                                        {{ item.asset.asset_tag }}
+                                    </a>
+                                {% else %}
+                                    Not linked
+                                {% endif %}
+                            </td>
+
                             <td>{{ item.get_priority_display }}</td>
                             <td>{{ item.get_status_display }}</td>
 
@@ -397,6 +454,7 @@
                     {% endfor %}
                 </tbody>
             </table>
+
         </div>
     {% else %}
         <p class="dashboard-empty">No support requests recorded yet.</p>

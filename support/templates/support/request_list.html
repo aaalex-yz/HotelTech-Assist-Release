@@ -20,15 +20,17 @@
 
     {% if requests %}
 
+
     <table>
         <thead>
             <tr>
                 <th>Request</th>
                 <th>Location</th>
+                <th>Related Asset</th>
                 <th>Priority</th>
                 <th>Status</th>
                 <th>Assigned Technician</th>
-                <th></th>
+                <th>Action</th>
             </tr>
         </thead>
 
@@ -37,8 +39,20 @@
             <tr>
                 <td>#{{ item.id }}</td>
                 <td>{{ item.location }}</td>
+
+                <td>
+                    {% if item.asset %}
+                        <a href="{% url 'inventory:asset_detail' item.asset.pk %}">
+                            {{ item.asset.asset_tag }}
+                        </a>
+                    {% else %}
+                        Not linked
+                    {% endif %}
+                </td>
+
                 <td>{{ item.get_priority_display }}</td>
                 <td>{{ item.get_status_display }}</td>
+
                 <td>
                     {% if item.assigned_to %}
                         {{ item.assigned_to.username }}
@@ -46,6 +60,7 @@
                         Unassigned
                     {% endif %}
                 </td>
+
                 <td>
                     <a href="{% url 'support:request_detail' item.pk %}">
                         View
@@ -55,6 +70,7 @@
             {% endfor %}
         </tbody>
     </table>
+
 
     {% else %}
         <p>No support requests found.</p>

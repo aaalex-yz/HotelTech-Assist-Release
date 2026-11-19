@@ -330,7 +330,7 @@ class SupportWorkflowTests(TestCase):
             ).exists()
         )
 
-    # ST08: Technician cannot submit CLOSED status
+    # TC10: Technician cannot submit CLOSED status
 
     def test_technician_cannot_submit_closed_status(self):
         support_request = self.create_request(
@@ -367,7 +367,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # ST09: Explanatory notes are mandatory
+    # TC11: Explanatory notes are mandatory
 
     def test_empty_status_notes_are_rejected(self):
         support_request = self.create_request(
@@ -408,7 +408,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # ST10: Manager can close a resolved request
+    # TC12: Closed requests cannot be reopened
 
     def test_manager_can_close_resolved_request(self):
         support_request = self.create_request(
@@ -438,7 +438,7 @@ class SupportWorkflowTests(TestCase):
             SupportRequest.Status.CLOSED,
         )
 
-    # ST11: Closed requests cannot be reopened
+    # TC13: Closed requests cannot be reopened
 
     def test_closed_request_is_terminal(self):
         support_request = self.create_request(
@@ -469,4 +469,63 @@ class SupportWorkflowTests(TestCase):
         self.assertEqual(
             support_request.activities.count(),
             activity_count,
+        )
+
+    # TC14: Support Requests displays linked and unlinked assets.
+
+    def test_request_list_displays_asset_links_and_unlinked_requests(self):
+
+        # Create one request associated with a registered asset.
+        linked_request = self.create_request()
+
+        # Create another request without an associated asset.
+        unlinked_request = SupportRequest.objects.create(
+            reporter=self.staff,
+            assigned_to=None,
+            asset=None,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+            description="Location-wide network disruption.",
+        )
+
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("support:request_list")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        # Both requests must be visible to their reporter.
+        self.assertContains(
+            response,
+            f"#{linked_request.pk}",
+        )
+
+        self.assertContains(
+            response,
+            f"#{unlinked_request.pk}",
+        )
+
+        # The associated asset must display its tag and correct link.
+        asset_url = reverse(
+            "inventory:asset_detail",
+            args=[self.asset.pk],
+        )
+
+        self.assertContains(
+            response,
+            "TEST-LAP-001",
+        )
+
+        self.assertContains(
+            response,
+            f'href="{asset_url}"',
+        )
+
+        # Requests without an associated asset must be labelled.
+        self.assertContains(
+            response,
+            "Not linked",
         )

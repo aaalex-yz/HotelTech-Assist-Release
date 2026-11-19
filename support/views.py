@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from inventory.models import Asset
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -189,6 +189,25 @@ def management_dashboard(request):
         .order_by("-total", "location__location_code")[:5]
     )
 
+    # Identify assets associated with repeated incidents.
+    repeated_asset_incidents = (
+        requests.filter(asset__isnull=False)
+        .values(
+            "asset_id",
+            "asset__asset_tag",
+            "asset__category__category_name",
+        )
+        .annotate(
+            incident_count=Count("id"),
+            active_incident_count=Count(
+                "id",
+                filter=Q(status__in=active_statuses),
+            ),
+        )
+        .filter(incident_count__gte=2)
+        .order_by("-incident_count", "asset__asset_tag")[:10]
+    )
+
     recent_requests = (
         requests.select_related(
             "location",
@@ -230,6 +249,7 @@ def management_dashboard(request):
         "status_summary": status_summary,
         "asset_status_summary": asset_status_summary,
         "location_summary": location_summary,
+        "repeated_asset_incidents": repeated_asset_incidents,
         "recent_requests": recent_requests,
         "recent_activity": recent_activity,
     }

@@ -361,3 +361,110 @@ class ManagementDashboardTests(TestCase):
             "/accounts/login/",
             response.url,
         )
+
+    # DT04: Repeated incident reporting identifies assets
+    # with multiple incidents and counts active statuses correctly.
+
+    def test_repeated_asset_incidents_are_aggregated_correctly(self):
+
+        # Create five incidents linked to the same asset.
+        repeated_statuses = (
+            SupportRequest.Status.OPEN,
+            SupportRequest.Status.IN_PROGRESS,
+            SupportRequest.Status.ON_HOLD,
+            SupportRequest.Status.RESOLVED,
+            SupportRequest.Status.CLOSED,
+        )
+
+        for index, status in enumerate(repeated_statuses, start=1):
+            self.create_request(
+                description=f"Repeated asset incident {index}.",
+                reporter=self.staff,
+                assigned_to=self.technician,
+                asset=self.active_asset,
+                location=self.front_desk,
+                priority=SupportRequest.Priority.MEDIUM,
+                status=status,
+            )
+
+        # Create an isolated incident linked to another asset.
+        self.create_request(
+            description="Single incident on another asset.",
+            reporter=self.staff,
+            assigned_to=None,
+            asset=self.maintenance_asset,
+            location=self.reception,
+            priority=SupportRequest.Priority.LOW,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        # Create an incident without an associated asset.
+        self.create_request(
+            description="Location-wide network disruption.",
+            reporter=self.staff,
+            assigned_to=None,
+            asset=None,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.HIGH,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        self.client.force_login(self.manager)
+
+        response = self.client.get(
+            reverse("support:management_dashboard")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        report_rows = list(
+            response.context["repeated_asset_incidents"]
+        )
+
+        # Only the asset with multiple incidents should appear.
+        self.assertEqual(len(report_rows), 1)
+
+        row = report_rows[0]
+
+        self.assertEqual(
+            row["asset_id"],
+            self.active_asset.pk,
+        )
+
+        self.assertEqual(
+            row["asset__asset_tag"],
+            "DASH-LAP-001",
+        )
+
+        self.assertEqual(
+            row["asset__category__category_name"],
+            "Computers and Laptops",
+        )
+
+        # All five incidents count towards historical total.
+        self.assertEqual(
+            row["incident_count"],
+            5,
+        )
+
+        # OPEN, IN_PROGRESS and ON_HOLD count as active.
+        self.assertEqual(
+            row["active_incident_count"],
+            3,
+        )
+
+        # Dashboard presents the asset link and optional association.
+        self.assertContains(
+            response,
+            "Related Asset",
+        )
+
+        self.assertContains(
+            response,
+            "DASH-LAP-001",
+        )
+
+        self.assertContains(
+            response,
+            "Not linked",
+        )
