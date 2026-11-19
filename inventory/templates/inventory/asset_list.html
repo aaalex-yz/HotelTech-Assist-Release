@@ -1,0 +1,101 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}Asset Register | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+
+        <div>
+            <h2>Asset Register</h2>
+            <p class="muted">
+                View and manage the hotel's registered technology assets.
+            </p>
+        </div>
+
+        {% if user.is_superuser %}
+            <a href="{% url 'inventory:asset_create' %}" class="button">
+                Register Asset
+            </a>
+        {% elif user.role %}
+            {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+                <a href="{% url 'inventory:asset_create' %}" class="button">
+                    Register Asset
+                </a>
+            {% endif %}
+        {% endif %}
+
+    </div>
+
+    <form method="get" action="{% url 'inventory:asset_list' %}"
+          style="display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 20px 0;">
+
+        <div>
+            <label for="asset-search">Search assets</label>
+
+            <input
+                type="text"
+                id="asset-search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="Asset tag, category or location"
+                style="width: 350px; max-width: 100%; margin-top: 6px;"
+            >
+        </div>
+
+        <button type="submit">Search</button>
+
+        {% if search_query %}
+            <a href="{% url 'inventory:asset_list' %}" class="button secondary">
+                Clear
+            </a>
+        {% endif %}
+
+    </form>
+
+    {% if assets %}
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Asset Tag</th>
+                    <th>Category</th>
+                    <th>Location</th>
+                    <th>Operational Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for asset in assets %}
+                    <tr>
+                        <td>
+                            <strong>
+                                <a href="{% url 'inventory:asset_detail' asset.pk %}">
+                                    {{ asset.asset_tag }}
+                                </a>
+                            </strong>
+                        </td>
+                        <td>{{ asset.category.category_name }}</td>
+                        <td>{{ asset.location.location_code }}</td>
+                        <td>{{ asset.get_asset_status_display }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    {% elif search_query %}
+
+        <p>No assets found matching "{{ search_query }}".</p>
+
+    {% else %}
+
+        <p>No assets have been registered yet.</p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

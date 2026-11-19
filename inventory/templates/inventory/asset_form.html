@@ -1,0 +1,45 @@
+{% extends "support/base.html" %}
+
+{% block title %}{% if asset %}Edit Asset{% else %}Register Asset{% endif %} | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <h2>
+    {% if asset %}
+        Edit Technology Asset
+    {% else %}
+        Register Technology Asset
+    {% endif %}
+    </h2>
+
+    <p class="muted">
+        Enter the asset details below to add it to the hotel technology register.
+    </p>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {{ form.non_field_errors }}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            {% if asset %}
+                Save Changes
+            {% else %}
+                Register Asset
+            {% endif %}
+        </button>
+
+        <a href="{% url 'inventory:asset_list' %}" class="button secondary">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

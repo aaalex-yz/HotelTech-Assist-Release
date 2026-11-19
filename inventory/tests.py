@@ -1,3 +1,544 @@
 from django.test import TestCase
+from django.urls import reverse
 
-# Create your tests here.
+from accounts.models import Role, User
+from accounts.permissions import Roles
+
+from .models import Asset, AssetCategory, Location
+
+
+class AssetWorkflowTests(TestCase):
+
+    def setUp(self):
+        # Roles
+        self.staff_role = Role.objects.create(
+            role_name=Roles.STAFF
+        )
+        self.technician_role = Role.objects.create(
+            role_name=Roles.TECHNICIAN
+        )
+        self.manager_role = Role.objects.create(
+            role_name=Roles.MANAGER
+        )
+        self.admin_role = Role.objects.create(
+            role_name=Roles.ADMINISTRATOR
+        )
+
+        # Test users
+        self.staff = self.create_user(
+            "staff",
+            "staff@test.com",
+            self.staff_role,
+        )
+        self.technician = self.create_user(
+            "technician",
+            "technician@test.com",
+            self.technician_role,
+        )
+        self.manager = self.create_user(
+            "manager",
+            "manager@test.com",
+            self.manager_role,
+        )
+        self.admin = self.create_user(
+            "admin",
+            "admin@test.com",
+            self.admin_role,
+        )
+
+        # Locations and categories
+        self.location = Location.objects.create(
+            location_code="FRONT-DESK"
+        )
+
+        self.category = AssetCategory.objects.create(
+            category_name="Computers and Laptops"
+        )
+
+        # Existing asset
+        self.existing_asset = Asset.objects.create(
+            asset_tag="HTA-LAP-001",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.ACTIVE,
+        )
+
+    def create_user(self, username, email, role):
+        return User.objects.create_user(
+            username=username,
+            work_email=email,
+            password="TestPassword123!",
+            role=role,
+        )
+
+    def registration_data(self, asset_tag):
+        return {
+            "asset_tag": asset_tag,
+            "category": self.category.pk,
+            "location": self.location.pk,
+            "asset_status": Asset.AssetStatus.ACTIVE,
+        }
+
+    # IT01: All authorised roles can view the asset register
+
+    def test_all_roles_can_view_asset_register(self):
+        for user in (
+            self.staff,
+            self.technician,
+            self.manager,
+            self.admin,
+        ):
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.get(
+                    reverse("inventory:asset_list")
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "HTA-LAP-001")
+
+    # IT02: Unauthenticated users must log in
+
+    def test_anonymous_users_are_redirected_to_login(self):
+        response = self.client.get(
+            reverse("inventory:asset_list")
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
+
+    # IT03: Managers and Administrators can open the form
+
+    def test_manager_and_admin_can_open_registration_form(self):
+        for user in (self.manager, self.admin):
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.get(
+                    reverse("inventory:asset_create")
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("form", response.context)
+
+    # IT04: Staff and Technicians cannot open the form
+
+    def test_staff_and_technicians_cannot_open_registration_form(self):
+        for user in (self.staff, self.technician):
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.get(
+                    reverse("inventory:asset_create")
+                )
+
+                self.assertEqual(response.status_code, 403)
+
+    # IT05: Staff and Technicians cannot submit registrations
+
+    def test_staff_and_technicians_cannot_submit_registration(self):
+        for user in (self.staff, self.technician):
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.post(
+                    reverse("inventory:asset_create"),
+                    self.registration_data("HTA-UNAUTH-001"),
+                )
+
+                self.assertEqual(response.status_code, 403)
+
+        self.assertFalse(
+            Asset.objects.filter(
+                asset_tag="HTA-UNAUTH-001"
+            ).exists()
+        )
+
+    # IT06: Managers and Administrators can register assets
+
+    def test_manager_and_admin_can_register_assets(self):
+        test_cases = (
+            (self.manager, "HTA-MGR-001"),
+            (self.admin, "HTA-ADM-001"),
+        )
+
+        for user, asset_tag in test_cases:
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.post(
+                    reverse("inventory:asset_create"),
+                    self.registration_data(asset_tag),
+                )
+
+                self.assertEqual(response.status_code, 302)
+
+                asset = Asset.objects.get(
+                    asset_tag=asset_tag
+                )
+
+                self.assertEqual(
+                    asset.category,
+                    self.category,
+                )
+                self.assertEqual(
+                    asset.location,
+                    self.location,
+                )
+
+    # IT07: Asset tags are converted to uppercase
+
+    def test_asset_tags_are_normalised_to_uppercase(self):
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse("inventory:asset_create"),
+            self.registration_data("hta-case-001"),
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        self.assertTrue(
+            Asset.objects.filter(
+                asset_tag="HTA-CASE-001"
+            ).exists()
+        )
+
+    # IT08: Duplicate asset tags are rejected
+
+    def test_duplicate_asset_tags_are_rejected(self):
+        self.client.force_login(self.manager)
+
+        initial_count = Asset.objects.count()
+
+        response = self.client.post(
+            reverse("inventory:asset_create"),
+            self.registration_data("hta-lap-001"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn(
+            "asset_tag",
+            response.context["form"].errors,
+        )
+
+        self.assertEqual(
+            Asset.objects.count(),
+            initial_count,
+        )
+
+    # IT09: Registration button is restricted by role
+
+    def test_register_button_only_visible_to_manager_and_admin(self):
+        allowed_users = (self.manager, self.admin)
+        restricted_users = (self.staff, self.technician)
+
+        for user in allowed_users:
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.get(
+                    reverse("inventory:asset_list")
+                )
+
+                self.assertContains(response, "Register Asset")
+
+        for user in restricted_users:
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.get(
+                    reverse("inventory:asset_list")
+                )
+
+                self.assertNotContains(
+                    response,
+                    "Register Asset",
+                )
+
+    # IT10: Search by asset tag
+
+    def test_search_by_asset_tag(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("inventory:asset_list"),
+            {"q": "HTA-LAP-001"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "HTA-LAP-001")
+
+    # IT11: Search by asset category
+
+    def test_search_by_category(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("inventory:asset_list"),
+            {"q": "Computers"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "HTA-LAP-001")
+
+    # IT12: Search by hotel location
+
+    def test_search_by_location(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("inventory:asset_list"),
+            {"q": "FRONT-DESK"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "HTA-LAP-001")
+
+    # IT13: Case-insensitive partial search across fields
+
+    def test_partial_search_matches_asset_tag_and_category(self):
+        additional_category = AssetCategory.objects.create(
+            category_name="Laptops and Accessories"
+        )
+
+        additional_asset = Asset.objects.create(
+            asset_tag="HTA-OTHER-001",
+            category=additional_category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.ACTIVE,
+        )
+
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("inventory:asset_list"),
+            {"q": "lap"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "HTA-LAP-001")
+        self.assertContains(response, additional_asset.asset_tag)
+
+    # IT14: No results, retained search term and clearing search
+
+    def test_no_results_and_clear_search(self):
+        self.client.force_login(self.staff)
+
+        response = self.client.get(
+            reverse("inventory:asset_list"),
+            {"q": "NONEXISTENT-999"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "No assets found matching",
+        )
+
+        self.assertContains(
+            response,
+            'value="NONEXISTENT-999"',
+        )
+
+        self.assertContains(
+            response,
+            'href="/assets/"',
+        )
+
+        # Simulate clicking the Clear link.
+        clear_response = self.client.get(
+            reverse("inventory:asset_list")
+        )
+
+        self.assertEqual(clear_response.status_code, 200)
+        self.assertContains(clear_response, "HTA-LAP-001")
+
+
+    # IT15: All authorised roles can view asset details
+
+    def test_all_roles_can_view_asset_details(self):
+        users = (
+            self.staff,
+            self.technician,
+            self.manager,
+            self.admin,
+        )
+
+        for user in users:
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.get(
+                    reverse(
+                        "inventory:asset_detail",
+                        args=[self.existing_asset.pk],
+                    )
+                )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "HTA-LAP-001")
+
+                if user.role.role_name in (
+                    Roles.MANAGER,
+                    Roles.ADMINISTRATOR,
+                ):
+                    self.assertContains(response, "Edit Asset")
+                else:
+                    self.assertNotContains(response, "Edit Asset")
+
+    # IT16: Managers and Administrators can update existing assets
+
+    def test_manager_and_admin_can_update_existing_assets(self):
+        test_cases = (
+            (self.manager, Asset.AssetStatus.UNDER_MAINTENANCE),
+            (self.admin, Asset.AssetStatus.ACTIVE),
+        )
+
+        initial_count = Asset.objects.count()
+
+        for user, new_status in test_cases:
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                data = self.registration_data(
+                    self.existing_asset.asset_tag
+                )
+                data["asset_status"] = new_status
+
+                response = self.client.post(
+                    reverse(
+                        "inventory:asset_update",
+                        args=[self.existing_asset.pk],
+                    ),
+                    data,
+                )
+
+                self.assertEqual(response.status_code, 302)
+
+                self.existing_asset.refresh_from_db()
+
+                self.assertEqual(
+                    self.existing_asset.asset_tag,
+                    "HTA-LAP-001",
+                )
+                self.assertEqual(
+                    self.existing_asset.asset_status,
+                    new_status,
+                )
+
+        self.assertEqual(Asset.objects.count(), initial_count)
+
+    # IT17: Staff and Technicians cannot edit assets
+
+    def test_staff_and_technicians_cannot_edit_assets(self):
+        for user in (self.staff, self.technician):
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                edit_url = reverse(
+                    "inventory:asset_update",
+                    args=[self.existing_asset.pk],
+                )
+
+                get_response = self.client.get(edit_url)
+                self.assertEqual(get_response.status_code, 403)
+
+                post_response = self.client.post(
+                    edit_url,
+                    self.registration_data("HTA-UNAUTH-001"),
+                )
+                self.assertEqual(post_response.status_code, 403)
+
+        self.assertEqual(Asset.objects.count(), 1)
+
+    # IT18: Duplicate tags are rejected when editing assets
+
+    def test_duplicate_asset_tags_are_rejected_during_editing(self):
+        second_asset = Asset.objects.create(
+            asset_tag="HTA-LAP-002",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.ACTIVE,
+        )
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "inventory:asset_update",
+                args=[second_asset.pk],
+            ),
+            self.registration_data("HTA-LAP-001"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn(
+            "asset_tag",
+            response.context["form"].errors,
+        )
+
+        second_asset.refresh_from_db()
+
+        self.assertEqual(
+            second_asset.asset_tag,
+            "HTA-LAP-002",
+        )
+        self.assertEqual(Asset.objects.count(), 2)
+
+    # IT19: Operational status is mandatory during registration
+
+    def test_new_asset_requires_operational_status(self):
+        self.client.force_login(self.manager)
+
+        data = self.registration_data("HTA-STATUS-001")
+        data.pop("asset_status")
+
+        initial_count = Asset.objects.count()
+
+        response = self.client.post(
+            reverse("inventory:asset_create"),
+            data,
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn(
+            "asset_status",
+            response.context["form"].errors,
+        )
+
+        self.assertEqual(Asset.objects.count(), initial_count)
+
+    # IT20: Existing operational status is preselected when editing
+
+    def test_edit_form_preserves_existing_operational_status(self):
+        maintenance_asset = Asset.objects.create(
+            asset_tag="HTA-MAINT-001",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.UNDER_MAINTENANCE,
+        )
+
+        self.client.force_login(self.manager)
+
+        response = self.client.get(
+            reverse(
+                "inventory:asset_update",
+                args=[maintenance_asset.pk],
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(
+            response.context["form"]["asset_status"].value(),
+            Asset.AssetStatus.UNDER_MAINTENANCE,
+        )
+
+        self.assertContains(response, "Edit Technology Asset")
+        self.assertContains(response, "Save Changes")

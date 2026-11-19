@@ -1,0 +1,70 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}{{ asset.asset_tag }} | Asset Details{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+
+        <div>
+            <h2>Asset Details</h2>
+            <p class="muted">
+                Complete information for the selected technology asset.
+            </p>
+        </div>
+
+        {% if user.is_superuser %}
+            <a href="{% url 'inventory:asset_update' asset.pk %}" class="button">
+                Edit Asset
+            </a>
+        {% elif user.role %}
+            {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+                <a href="{% url 'inventory:asset_update' asset.pk %}" class="button">
+                    Edit Asset
+                </a>
+            {% endif %}
+        {% endif %}
+
+    </div>
+
+    <table>
+        <tbody>
+            <tr>
+                <th>Asset Tag</th>
+                <td><strong>{{ asset.asset_tag }}</strong></td>
+            </tr>
+
+            <tr>
+                <th>Asset Category</th>
+                <td>{{ asset.category.category_name }}</td>
+            </tr>
+
+            <tr>
+                <th>Hotel Location</th>
+                <td>{{ asset.location.location_code }}</td>
+            </tr>
+
+            <tr>
+                <th>Operational Status</th>
+                <td>{{ asset.get_asset_status_display }}</td>
+            </tr>
+
+            <tr>
+                <th>Database ID</th>
+                <td>{{ asset.pk }}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div style="margin-top: 20px;">
+        <a href="{% url 'inventory:asset_list' %}" class="button secondary">
+            Back to Asset Register
+        </a>
+    </div>
+
+</div>
+
+{% endblock %}

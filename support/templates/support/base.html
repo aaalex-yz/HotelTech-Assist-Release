@@ -197,6 +197,10 @@
             New Request
         </a>
 
+        <a href="{% url 'inventory:asset_list' %}">
+            Assets
+        </a>
+
         {% if user.is_staff %}
             <a href="{% url 'admin:index' %}">
                 Administration
