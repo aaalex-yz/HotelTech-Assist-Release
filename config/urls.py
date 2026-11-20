@@ -5,6 +5,14 @@ from django.urls import include, path
 from accounts import views as account_views
 
 
+# Custom application error pages.
+# Django uses these handlers when DEBUG=False.
+
+handler403 = "support.error_views.permission_denied"
+handler404 = "support.error_views.page_not_found"
+handler500 = "support.error_views.server_error"
+
+
 urlpatterns = [
     path("admin/", admin.site.urls),
 

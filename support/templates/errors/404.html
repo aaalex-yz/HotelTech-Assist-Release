@@ -1,0 +1,35 @@
+{% extends "errors/base_error.html" %}
+{% load static %}
+
+{% block title %}404 Page Not Found | HotelTech Assist{% endblock %}
+
+{% block error_code %}ERROR 404{% endblock %}
+
+{% block eyebrow %}Page not found{% endblock %}
+
+{% block heading %}
+We couldn't find the page you're looking for.
+{% endblock %}
+
+{% block description %}
+The page may have been moved, removed or the address may be incorrect.
+Check the address and try again, or return to Support Requests.
+{% endblock %}
+
+{% block actions %}
+<a class="error-button"
+   href="{% url 'support:request_list' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"></path>
+        <path d="M9 12h12"></path>
+    </svg>
+    Back to Support Requests
+</a>
+{% endblock %}
+
+{% block illustration %}
+<img
+    src="{% static 'support/images/errors/404-not-found.png' %}"
+    alt="Illustration representing a page that could not be found"
+>
+{% endblock %}

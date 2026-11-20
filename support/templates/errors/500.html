@@ -1,0 +1,36 @@
+{% extends "errors/base_error.html" %}
+{% load static %}
+
+{% block title %}500 Server Error | HotelTech Assist{% endblock %}
+
+{% block error_code %}ERROR 500{% endblock %}
+
+{% block eyebrow %}Internal server error{% endblock %}
+
+{% block heading %}
+Something went wrong on our side.
+{% endblock %}
+
+{% block description %}
+HotelTech Assist encountered an unexpected error while processing
+your request. Please try again later. If the problem continues,
+contact your Manager or Administrator.
+{% endblock %}
+
+{% block actions %}
+<a class="error-button"
+   href="{% url 'support:request_list' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"></path>
+        <path d="M9 12h12"></path>
+    </svg>
+    Return to Support Requests
+</a>
+{% endblock %}
+
+{% block illustration %}
+<img
+    src="{% static 'support/images/errors/500-server-error.png' %}"
+    alt="Illustration representing an unexpected server error"
+>
+{% endblock %}

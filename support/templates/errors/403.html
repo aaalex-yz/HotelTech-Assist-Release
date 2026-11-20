@@ -1,0 +1,36 @@
+{% extends "errors/base_error.html" %}
+{% load static %}
+
+{% block title %}403 Access Denied | HotelTech Assist{% endblock %}
+
+{% block error_code %}ERROR 403{% endblock %}
+
+{% block eyebrow %}Access restricted{% endblock %}
+
+{% block heading %}
+You don't have permission to view this page.
+{% endblock %}
+
+{% block description %}
+Your account does not have the required permissions to access this resource.
+Return to Support Requests or contact your Manager or Administrator
+if you believe you should have access.
+{% endblock %}
+
+{% block actions %}
+<a class="error-button"
+   href="{% url 'support:request_list' %}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6"></path>
+        <path d="M9 12h12"></path>
+    </svg>
+    Back to Support Requests
+</a>
+{% endblock %}
+
+{% block illustration %}
+<img
+    src="{% static 'support/images/errors/403-access-denied.png' %}"
+    alt="Illustration representing restricted access"
+>
+{% endblock %}

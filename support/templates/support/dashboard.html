@@ -22,7 +22,7 @@
 
     .metric-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
         gap: 15px;
         margin-bottom: 22px;
     }
@@ -56,6 +56,57 @@
         font-size: 12px;
     }
 
+    /* Management overview panel */
+
+    .dashboard-overview {
+        margin-bottom: 22px;
+        padding: 25px;
+
+        background: linear-gradient(
+            135deg,
+            #5C3328,
+            #42231C
+        );
+
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(36, 26, 23, 0.18);
+    }
+
+    .dashboard-overview .dashboard-heading h2 {
+        color: #FFFFFF;
+    }
+
+    .dashboard-overview .dashboard-heading .muted {
+        color: #F0E5DE;
+        font-size: 14px;
+    }
+
+    .dashboard-overview .metric-grid {
+        margin-bottom: 0;
+    }
+
+    .dashboard-overview .metric-card {
+        background: #FFFFFF;
+        border: 1px solid #E8DFD9;
+        border-left: 4px solid #FCE774;
+        border-radius: 9px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .dashboard-overview .metric-card .metric-label {
+        color: #766A63;
+        font-size: 13px;
+    }
+
+    .dashboard-overview .metric-card .metric-value {
+        color: #5C3328;
+    }
+
+    .dashboard-overview .metric-card .metric-note {
+        color: #887D76;
+    }
+
     /* Dashboard layout */
 
     .dashboard-grid {
@@ -80,10 +131,10 @@
     }
 
     .summary-label strong {
-        color: #17324d;
+        color: #5C3328;
     }
 
-    /* Consistent brand-blue progress bars */
+    /* Dashboard progress bars */
 
     .summary-progress {
         display: block;
@@ -95,7 +146,7 @@
         background: #e8edf3;
         appearance: none;
         -webkit-appearance: none;
-        accent-color: #1769aa;
+        accent-color: #5C3328;
     }
 
     .summary-progress::-webkit-progress-bar {
@@ -104,12 +155,12 @@
     }
 
     .summary-progress::-webkit-progress-value {
-        background: #1769aa;
+        background: #5C3328;
         border-radius: 10px;
     }
 
     .summary-progress::-moz-progress-bar {
-        background: #1769aa;
+        background: #5C3328;
         border-radius: 10px;
     }
 
@@ -198,6 +249,10 @@
     /* Responsive layout */
 
     @media (max-width: 600px) {
+        .dashboard-overview {
+            padding: 18px;
+        }
+
         .metric-card {
             padding: 15px;
         }
@@ -206,65 +261,212 @@
             font-size: 24px;
         }
     }
+
+    /* -----------------------------------------
+       Operational dashboard refinements
+    ----------------------------------------- */
+
+    .dashboard-overview .metric-grid {
+        gap: 14px;
+    }
+
+    .dashboard-overview .metric-card {
+        position: relative;
+        overflow: hidden;
+
+        min-height: 132px;
+        padding: 19px 20px;
+
+        border: 1px solid #E8DFD9;
+        border-top: 4px solid #FCE774;
+        border-left: 1px solid #E8DFD9;
+        border-radius: 10px;
+
+        background: linear-gradient(
+            155deg,
+            #FFFFFF,
+            #FFFCF4
+        );
+
+        box-shadow: 0 3px 10px rgba(36, 26, 23, 0.08);
+    }
+
+    .metric-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 9px;
+    }
+
+    .dashboard-overview .metric-card .metric-label {
+        margin-bottom: 0;
+
+        color: #766A63;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.035em;
+        text-transform: uppercase;
+    }
+
+    .metric-icon {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #9C7A68;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+
+    .dashboard-overview .metric-card .metric-value {
+        display: block;
+        color: #5C3328;
+        font-size: 32px;
+        font-weight: 750;
+        letter-spacing: -1px;
+        line-height: 1.2;
+    }
+
+    .dashboard-overview .metric-card .metric-note {
+        margin-top: 7px;
+        color: #887D76;
+        font-size: 12px;
+    }
+
+    .dashboard-section-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        padding-left: 12px;
+        border-left: 3px solid #FCE774;
+
+        color: #5C3328;
+        font-size: 17px;
+        font-weight: 750;
+        letter-spacing: -0.2px;
+    }
+
+    .section-icon {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #784B3E;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+
+    .dashboard-grid .card,
+    #repeated-incidents,
+    #recent-requests,
+    #recent-activity {
+        box-shadow: 0 4px 15px rgba(36, 26, 23, 0.07);
+    }
 </style>
 
 
-<!-- Dashboard heading -->
+<!-- Dashboard overview -->
 
-<div class="dashboard-heading">
-    <div>
-        <h2>Management Dashboard</h2>
-        <p class="muted">
-            Overview of technology support operations and hotel assets.
-        </p>
+<div class="dashboard-overview">
+
+    <div class="dashboard-heading">
+        <div>
+            <h2>Management Dashboard</h2>
+            <p class="muted">
+                Overview of technology support operations and hotel assets.
+            </p>
+        </div>
+
+        <a href="{% url 'support:request_list' %}"
+           class="button secondary yellow-hover">
+            View All Requests
+        </a>
     </div>
 
-    <a href="{% url 'support:request_list' %}" class="button">
-        View All Requests
-    </a>
-</div>
+    <!-- Operational metrics -->
 
+    <div class="metric-grid">
 
-<!-- Operational metrics -->
+        <div class="metric-card">
+            <div class="metric-header">
+                <span class="metric-label">Total Support Requests</span>
+                <svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"></path>
+                    <path d="M9 2h6v4H9z"></path>
+                </svg>
+            </div>
+            <span class="metric-value">{{ total_requests }}</span>
+            <span class="metric-note">All recorded requests</span>
+        </div>
 
-<div class="metric-grid">
+        <div class="metric-card">
+            <div class="metric-header">
+                <span class="metric-label">Open Requests</span>
+                <svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M12 8v4l2.5 2.5"></path>
+                </svg>
+            </div>
+            <span class="metric-value">{{ open_requests }}</span>
+            <span class="metric-note">Awaiting investigation</span>
+        </div>
 
-    <div class="metric-card">
-        <span class="metric-label">Total Support Requests</span>
-        <span class="metric-value">{{ total_requests }}</span>
-        <span class="metric-note">All recorded requests</span>
-    </div>
+        <div class="metric-card">
+            <div class="metric-header">
+                <span class="metric-label">In Progress</span>
+                <svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+            </div>
+            <span class="metric-value">{{ in_progress_requests }}</span>
+            <span class="metric-note">Currently being investigated</span>
+        </div>
 
-    <div class="metric-card">
-        <span class="metric-label">Open Requests</span>
-        <span class="metric-value">{{ open_requests }}</span>
-        <span class="metric-note">Awaiting investigation</span>
-    </div>
+        <div class="metric-card">
+            <div class="metric-header">
+                <span class="metric-label">High Priority Active</span>
+                <svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <path d="M12 9v4M12 17h.01"></path>
+                </svg>
+            </div>
+            <span class="metric-value">{{ high_priority_active_requests }}</span>
+            <span class="metric-note">High and Critical priority</span>
+        </div>
 
-    <div class="metric-card">
-        <span class="metric-label">In Progress</span>
-        <span class="metric-value">{{ in_progress_requests }}</span>
-        <span class="metric-note">Currently being investigated</span>
-    </div>
+        <div class="metric-card">
+            <div class="metric-header">
+                <span class="metric-label">Unassigned Active</span>
+                <svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="8.5" cy="7" r="4"></circle>
+                    <path d="M18 8l5 5M23 8l-5 5"></path>
+                </svg>
+            </div>
+            <span class="metric-value">{{ unassigned_active_requests }}</span>
+            <span class="metric-note">Require technician assignment</span>
+        </div>
 
-    <div class="metric-card">
-        <span class="metric-label">High Priority Active</span>
-        <span class="metric-value">{{ high_priority_active_requests }}</span>
-        <span class="metric-note">High and Critical priority</span>
-    </div>
+        <div class="metric-card">
+            <div class="metric-header">
+                <span class="metric-label">Registered Assets</span>
+                <svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="14" rx="2"></rect>
+                    <path d="M8 21h8M12 17v4"></path>
+                </svg>
+            </div>
+            <span class="metric-value">{{ total_assets }}</span>
+            <span class="metric-note">
+                {{ active_assets }} currently active
+            </span>
+        </div>
 
-    <div class="metric-card">
-        <span class="metric-label">Unassigned Active</span>
-        <span class="metric-value">{{ unassigned_active_requests }}</span>
-        <span class="metric-note">Require technician assignment</span>
-    </div>
-
-    <div class="metric-card">
-        <span class="metric-label">Registered Assets</span>
-        <span class="metric-value">{{ total_assets }}</span>
-        <span class="metric-note">
-            {{ active_assets }} currently active
-        </span>
     </div>
 
 </div>
@@ -277,7 +479,12 @@
     <!-- Requests by Priority -->
 
     <div class="card">
-        <h3 class="dashboard-section-title">Requests by Priority</h3>
+        <h3 class="dashboard-section-title">
+            <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 20V10M12 20V4M6 20v-6"></path>
+            </svg>
+            Requests by Priority
+        </h3>
         <p class="muted">Distribution across all priority levels.</p>
 
         {% for item in priority_summary %}
@@ -308,7 +515,12 @@
     <!-- Requests by Status -->
 
     <div class="card">
-        <h3 class="dashboard-section-title">Requests by Status</h3>
+        <h3 class="dashboard-section-title">
+            <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+            </svg>
+            Requests by Status
+        </h3>
         <p class="muted">Current support request lifecycle distribution.</p>
 
         {% for item in status_summary %}
@@ -339,7 +551,14 @@
     <!-- Assets by Operational Status -->
 
     <div class="card">
-        <h3 class="dashboard-section-title">Assets by Operational Status</h3>
+        <h3 class="dashboard-section-title">
+            <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="8" rx="2"></rect>
+                <rect x="2" y="13" width="20" height="8" rx="2"></rect>
+                <path d="M6 7h.01M6 17h.01"></path>
+            </svg>
+            Assets by Operational Status
+        </h3>
         <p class="muted">Current registered asset condition.</p>
 
         {% for item in asset_status_summary %}
@@ -372,7 +591,13 @@
 <!-- Location distribution -->
 
 <div class="card">
-    <h3 class="dashboard-section-title">Requests by Hotel Location</h3>
+    <h3 class="dashboard-section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+        </svg>
+        Requests by Hotel Location
+    </h3>
     <p class="muted">
         Locations with the highest number of recorded support requests.
     </p>
@@ -406,7 +631,15 @@
 <!-- Repeated incidents by asset -->
 
 <div class="card" id="repeated-incidents">
-    <h3 class="dashboard-section-title">Repeated Incidents by Asset</h3>
+    <h3 class="dashboard-section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17 2l4 4-4 4"></path>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <path d="M7 22l-4-4 4-4"></path>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+        </svg>
+        Repeated Incidents by Asset
+    </h3>
     <p class="muted">
         Assets associated with two or more recorded support requests.
         Active incidents are shown separately from the historical total.
@@ -537,7 +770,13 @@
 <!-- Recent support requests -->
 
 <div class="card" id="recent-requests">
-    <h3 class="dashboard-section-title">Recent Support Requests</h3>
+    <h3 class="dashboard-section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <path d="M14 2v6h6M8 13h8M8 17h5"></path>
+        </svg>
+        Recent Support Requests
+    </h3>
     <p class="muted">The eight most recently recorded requests.</p>
 
     {% if recent_requests %}
@@ -655,7 +894,13 @@
 <!-- Recent activity -->
 
 <div class="card" id="recent-activity">
-    <h3 class="dashboard-section-title">Recent Activity</h3>
+    <h3 class="dashboard-section-title">
+        <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 3"></path>
+        </svg>
+        Recent Activity
+    </h3>
     <p class="muted">The eight most recently recorded support activities.</p>
 
     {% if recent_activity %}

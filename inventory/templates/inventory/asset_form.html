@@ -1,44 +1,78 @@
 {% extends "support/base.html" %}
+{% load static %}
 
 {% block title %}{% if asset %}Edit Asset{% else %}Register Asset{% endif %} | HotelTech Assist{% endblock %}
 
 {% block content %}
 
-<div class="card">
+<div class="form-page-layout">
 
-    <h2>
-    {% if asset %}
-        Edit Technology Asset
-    {% else %}
-        Register Technology Asset
-    {% endif %}
-    </h2>
+    <section class="card form-page-content">
 
-    <p class="muted">
-        Enter the asset details below to add it to the hotel technology register.
-    </p>
-
-    <form method="post">
-
-        {% csrf_token %}
-
-        {{ form.non_field_errors }}
-
-        {{ form.as_p }}
-
-        <button type="submit">
+        <h2>
             {% if asset %}
-                Save Changes
+                Edit Technology Asset
             {% else %}
-                Register Asset
+                Register Technology Asset
             {% endif %}
-        </button>
+        </h2>
 
-        <a href="{% url 'inventory:asset_list' %}" class="button secondary">
-            Cancel
-        </a>
+        <p class="muted">
+            Enter the asset details below to add or update its
+            information in the hotel technology register.
+        </p>
 
-    </form>
+        <form method="post">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {{ form.as_p }}
+
+            <button type="submit">
+                {% if asset %}
+                    Save Changes
+                {% else %}
+                    Register Asset
+                {% endif %}
+            </button>
+
+            <a href="{% url 'inventory:asset_list' %}"
+               class="button secondary">
+                Cancel
+            </a>
+
+        </form>
+
+    </section>
+
+    <aside class="form-page-visual"
+           aria-label="Hotel technology asset illustration area">
+
+        <img
+            src="{% static 'support/images/forms/add-edit-assets.png' %}"
+            alt=""
+        >
+
+        <div class="form-page-visual-overlay"></div>
+
+        <div class="form-page-visual-content">
+            <span class="form-visual-eyebrow">
+                HOTELTECH ASSIST
+            </span>
+
+            <h3>
+                Every asset. One register.
+            </h3>
+
+            <p>
+                Keep hotel technology organised, traceable and
+                connected to its support history.
+            </p>
+        </div>
+
+    </aside>
 
 </div>
 

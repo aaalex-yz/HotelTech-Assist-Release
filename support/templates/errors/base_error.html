@@ -1,0 +1,399 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#5C3328">
+
+    <title>{% block title %}HotelTech Assist{% endblock %}</title>
+
+    <link
+        rel="icon"
+        type="image/x-icon"
+        href="{% static 'support/images/favicons/favicon.ico' %}"
+    >
+
+    <style nonce="{{ csp_nonce }}">
+        :root {
+            --brand-brown: #5C3328;
+            --brand-brown-dark: #42231C;
+            --brand-yellow: #FCE774;
+            --text-primary: #302823;
+            --text-secondary: #766A63;
+            --border: #E8DFD9;
+            --surface: #FFFFFF;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            isolation: isolate;
+
+            min-height: 100vh;
+            margin: 0;
+            padding: 36px 24px;
+
+            overflow-x: hidden;
+
+            background: #241A17;
+            color: var(--text-primary);
+
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            line-height: 1.55;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -80px;
+            z-index: -1;
+            pointer-events: none;
+
+            background:
+                radial-gradient(
+                    circle at 18% 25%,
+                    rgba(252, 231, 116, 0.22),
+                    transparent 33%
+                ),
+                radial-gradient(
+                    circle at 82% 75%,
+                    rgba(130, 75, 57, 0.65),
+                    transparent 38%
+                ),
+                linear-gradient(
+                    135deg,
+                    #241A17,
+                    #3D2821
+                );
+
+            filter: blur(18px);
+        }
+
+        .error-card {
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+
+            width: min(1080px, 100%);
+            min-height: 570px;
+
+            overflow: hidden;
+
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 22px;
+
+            box-shadow: 0 28px 90px rgba(0, 0, 0, 0.32);
+        }
+
+        .error-content {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+
+            padding: clamp(32px, 5vw, 66px);
+        }
+
+        .error-brand {
+            display: inline-flex;
+            align-items: center;
+            margin-bottom: 45px;
+        }
+
+        .error-brand img {
+            display: block;
+            width: 195px;
+            max-width: 100%;
+            max-height: 70px;
+            object-fit: contain;
+        }
+
+        .error-code {
+            display: inline-flex;
+            align-items: center;
+
+            align-self: flex-start;
+            margin-bottom: 18px;
+            padding: 6px 12px;
+
+            border: 1px solid #E9D994;
+            border-radius: 20px;
+
+            background: #FFF9DC;
+            color: var(--brand-brown);
+
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: 0.08em;
+        }
+
+        .error-eyebrow {
+            margin: 0 0 10px;
+
+            color: var(--brand-brown);
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .error-content h1 {
+            margin: 0 0 17px;
+
+            color: var(--brand-brown-dark);
+            font-size: clamp(28px, 3.5vw, 39px);
+            font-weight: 750;
+            letter-spacing: -1.2px;
+            line-height: 1.18;
+        }
+
+        .error-description {
+            margin: 0;
+            max-width: 430px;
+
+            color: var(--text-secondary);
+            font-size: 15px;
+            line-height: 1.75;
+        }
+
+        .error-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+
+            margin-top: 30px;
+        }
+
+        .error-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+
+            min-height: 44px;
+            padding: 10px 17px;
+
+            border: 1px solid var(--brand-brown);
+            border-radius: 8px;
+
+            background: var(--brand-brown);
+            color: #FFFFFF;
+
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+
+            transition:
+                background-color 150ms ease,
+                border-color 150ms ease,
+                color 150ms ease,
+                transform 150ms ease,
+                box-shadow 150ms ease;
+        }
+
+        .error-button:hover {
+            background: var(--brand-yellow);
+            border-color: var(--brand-yellow);
+            color: var(--brand-brown-dark);
+            text-decoration: none;
+
+            transform: translateY(-1px);
+            box-shadow: 0 3px 9px rgba(36, 26, 23, 0.16);
+        }
+
+        .error-button:focus-visible {
+            outline: 3px solid var(--brand-yellow);
+            outline-offset: 4px;
+        }
+
+        .error-button svg {
+            width: 17px;
+            height: 17px;
+
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .error-footer {
+            margin-top: auto;
+            padding-top: 48px;
+
+            color: #99918C;
+            font-size: 11px;
+        }
+
+        .error-illustration {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            min-width: 0;
+            min-height: 100%;
+            padding: 30px;
+
+            overflow: hidden;
+
+            background:
+                radial-gradient(
+                    circle at 50% 45%,
+                    #FFFFFF,
+                    #F7F1EC 75%
+                );
+        }
+
+        .error-illustration img {
+            display: block;
+
+            width: 100%;
+            max-width: 480px;
+            max-height: 480px;
+
+            object-fit: contain;
+        }
+
+        @media (max-width: 800px) {
+            .error-card {
+                width: min(560px, 100%);
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+
+            .error-content {
+                padding: 38px clamp(26px, 7vw, 52px);
+            }
+
+            .error-brand {
+                margin-bottom: 32px;
+            }
+
+            .error-illustration {
+                min-height: 280px;
+                padding: 20px;
+            }
+
+            .error-illustration img {
+                max-height: 280px;
+            }
+
+            .error-footer {
+                padding-top: 35px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 16px;
+            }
+
+            .error-card {
+                border-radius: 17px;
+            }
+
+            .error-content {
+                padding: 30px 23px;
+            }
+
+            .error-content h1 {
+                font-size: 30px;
+            }
+
+            .error-description {
+                font-size: 14px;
+            }
+
+            .error-actions {
+                flex-direction: column;
+            }
+
+            .error-button {
+                width: 100%;
+            }
+
+            .error-illustration {
+                min-height: 220px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<main class="error-card">
+
+    <section class="error-content">
+
+        <a class="error-brand"
+           href="{% url 'support:request_list' %}"
+           aria-label="HotelTech Assist home">
+            <img
+                src="{% static 'support/images/brand/hoteltech-assist-logo.png' %}"
+                alt="HotelTech Assist"
+            >
+        </a>
+
+        <span class="error-code">
+            {% block error_code %}ERROR{% endblock %}
+        </span>
+
+        <p class="error-eyebrow">
+            {% block eyebrow %}Something went wrong{% endblock %}
+        </p>
+
+        <h1>
+            {% block heading %}We couldn't complete your request.{% endblock %}
+        </h1>
+
+        <p class="error-description">
+            {% block description %}{% endblock %}
+        </p>
+
+        <div class="error-actions">
+            {% block actions %}
+                {% if user.is_authenticated %}
+                    <a class="error-button"
+                       href="{% url 'support:request_list' %}">
+                        Return to Support Requests
+                    </a>
+                {% else %}
+                    <a class="error-button"
+                       href="{% url 'login' %}">
+                        Sign In
+                    </a>
+                {% endif %}
+            {% endblock %}
+        </div>
+
+        <footer class="error-footer">
+            HotelTech Assist | Internal Technology Support
+        </footer>
+
+    </section>
+
+    <aside class="error-illustration">
+        {% block illustration %}{% endblock %}
+    </aside>
+
+</main>
+
+</body>
+</html>

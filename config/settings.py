@@ -32,10 +32,15 @@ if not SECRET_KEY:
         "DJANGO_SECRET_KEY must be set in the .env file."
     )
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Prototype demo setting: DEBUG is kept False so custom 403/404/500 error
+# pages are always displayed instead of Django diagnostic tracebacks.
+DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if host.strip()
+]
 
 # Trusted reverse proxy networks.
 #
@@ -161,6 +166,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 AUTH_USER_MODEL = "accounts.User"
 
@@ -189,6 +195,9 @@ SESSION_COOKIE_SAMESITE = "Lax"
 
 # CSRF cookie protection.
 CSRF_COOKIE_SAMESITE = "Lax"
+
+# Route CSRF verification failures to the branded 403 error page.
+CSRF_FAILURE_VIEW = "support.error_views.csrf_failure"
 
 # Enable Secure cookies only when the deployment uses HTTPS.
 # Keep this false in local HTTP development.

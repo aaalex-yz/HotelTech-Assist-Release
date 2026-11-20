@@ -1,29 +1,64 @@
-
 {% extends "support/base.html" %}
+{% load static %}
 
 {% block title %}New Request | HotelTech Assist{% endblock %}
 
 {% block content %}
 
-<div class="card">
-    <h2>Submit a Support Request</h2>
+<div class="form-page-layout">
 
-    <p class="muted">
-        Describe the technology issue and identify its location.
-    </p>
+    <section class="card form-page-content">
 
-    <form method="post">
-        {% csrf_token %}
+        <h2>Submit a Support Request</h2>
 
-        {{ form.as_p }}
+        <p class="muted">
+            Describe the technology issue and identify its location.
+        </p>
 
-        <button type="submit">Submit Request</button>
+        <form method="post">
+            {% csrf_token %}
 
-        <a class="button secondary"
-           href="{% url 'support:request_list' %}">
-            Cancel
-        </a>
-    </form>
+            {{ form.as_p }}
+
+            <button type="submit">
+                Submit Request
+            </button>
+
+            <a class="button secondary"
+               href="{% url 'support:request_list' %}">
+                Cancel
+            </a>
+        </form>
+
+    </section>
+
+    <aside class="form-page-visual"
+           aria-label="Hotel technology support illustration area">
+
+        <img
+            src="{% static 'support/images/forms/support-request.png' %}"
+            alt=""
+        >
+
+        <div class="form-page-visual-overlay"></div>
+
+        <div class="form-page-visual-content">
+            <span class="form-visual-eyebrow">
+                HOTELTECH ASSIST
+            </span>
+
+            <h3>
+                Better support. Smoother operations.
+            </h3>
+
+            <p>
+                A central place to report technology issues,
+                coordinate support and keep hotel operations moving.
+            </p>
+        </div>
+
+    </aside>
+
 </div>
 
 {% endblock %}

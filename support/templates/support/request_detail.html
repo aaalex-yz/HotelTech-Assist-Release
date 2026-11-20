@@ -1,9 +1,16 @@
-
 {% extends "support/base.html" %}
 
 {% block title %}Request #{{ support_request.pk }} | HotelTech Assist{% endblock %}
 
 {% block content %}
+
+<style nonce="{{ csp_nonce }}">
+    .request-detail-actions {
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid #E8DFD9;
+    }
+</style>
 
 <div class="card">
 
@@ -70,6 +77,15 @@
     {% empty %}
         <p>No activity has been recorded.</p>
     {% endfor %}
+
+    {% if user.role.role_name != "Technician" and user.role.role_name != "Manager" and user.role.role_name != "Administrator" %}
+        <div class="request-detail-actions">
+            <a href="{% url 'support:request_list' %}"
+               class="button secondary">
+                Back to Requests
+            </a>
+        </div>
+    {% endif %}
 </div>
 
 {% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
@@ -84,10 +100,15 @@
 
         <button type="submit">Add Activity</button>
     </form>
+
+    <div class="request-detail-actions">
+        <a href="{% url 'support:request_list' %}"
+           class="button secondary">
+            Back to Requests
+        </a>
+    </div>
 </div>
 
 {% endif %}
-
-<a href="{% url 'support:request_list' %}">Back to requests</a>
 
 {% endblock %}

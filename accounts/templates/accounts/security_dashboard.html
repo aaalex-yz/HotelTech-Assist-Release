@@ -15,7 +15,7 @@
 
     .security-metrics {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
         gap: 15px;
         margin-bottom: 22px;
     }
@@ -39,6 +39,53 @@
         margin-top: 8px;
         color: #5C3328;
         font-size: 28px;
+    }
+
+    /* Security overview panel */
+
+    .security-overview {
+        margin-bottom: 22px;
+        padding: 25px;
+
+        background: linear-gradient(
+            135deg,
+            #5C3328,
+            #42231C
+        );
+
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(36, 26, 23, 0.18);
+    }
+
+    .security-overview .security-heading h2 {
+        color: #FFFFFF;
+    }
+
+    .security-overview .security-heading p {
+        color: #F0E5DE;
+        font-size: 14px;
+    }
+
+    .security-overview .security-metrics {
+        margin-bottom: 0;
+    }
+
+    .security-overview .security-metric {
+        background: #FFFFFF;
+        border: 1px solid #E8DFD9;
+        border-left: 4px solid #FCE774;
+        border-radius: 9px;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .security-overview .security-metric span {
+        color: #766A63;
+        font-size: 13px;
+    }
+
+    .security-overview .security-metric strong {
+        color: #5C3328;
     }
 
     .security-table {
@@ -97,7 +144,11 @@
     }
 
     .unlock-button:hover {
-        background: #42231c;
+        background: #FCE774;
+        border-color: #FCE774;
+        color: #42231C;
+        transform: translateY(-1px);
+        box-shadow: 0 3px 9px rgba(36, 26, 23, 0.16);
     }
 
     .filter-form {
@@ -142,25 +193,29 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 12px;
-        margin-top: 16px;
+        gap: 16px;
+
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid #E8DFD9;
     }
 
-    .security-pagination a {
-        display: inline-block;
-        padding: 9px 13px;
-        border-radius: 5px;
-        background: #5C3328;
-        color: white;
-        text-decoration: none;
+    .security-pagination .pagination-controls {
+        display: grid;
+        grid-template-columns: 84px minmax(100px, auto) 84px;
+        align-items: center;
+        gap: 8px;
+        min-width: 300px;
     }
 
-    .security-pagination a:hover {
-        background: #42231c;
+    .security-pagination .pagination-controls > a,
+    .security-pagination .pagination-controls > span {
+        width: 100%;
+        text-align: center;
     }
 
-    .security-pagination .muted {
-        margin: 0;
+    .security-pagination .pagination-page {
+        white-space: nowrap;
     }
 
     .security-empty {
@@ -181,6 +236,10 @@
     }
 
     @media (max-width: 600px) {
+        .security-overview {
+            padding: 18px;
+        }
+
         .security-metric {
             padding: 15px;
         }
@@ -203,36 +262,147 @@
             flex: 1;
             text-align: center;
         }
+
+        .security-pagination {
+            align-items: flex-start;
+        }
+
+        .security-pagination .pagination-controls {
+            width: 100%;
+            min-width: 0;
+            grid-template-columns: minmax(70px, 1fr) auto minmax(70px, 1fr);
+        }
+    }
+
+    /* -----------------------------------------
+       Security dashboard refinements
+    ----------------------------------------- */
+
+    .security-overview .security-metrics {
+        gap: 14px;
+    }
+
+    .security-overview .security-metric {
+        min-height: 112px;
+        padding: 19px 20px;
+
+        border-top: 4px solid #FCE774;
+        border-left: 1px solid #E8DFD9;
+        border-radius: 10px;
+
+        background: linear-gradient(
+            155deg,
+            #FFFFFF,
+            #FFFCF4
+        );
+    }
+
+    .security-metric-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .security-overview .security-metric span {
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.035em;
+        text-transform: uppercase;
+    }
+
+    .security-metric-icon {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #9C7A68;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+
+    .security-overview .security-metric strong {
+        font-size: 32px;
+        font-weight: 750;
+        letter-spacing: -1px;
+        line-height: 1.2;
+    }
+
+    #security-events > h3,
+    .card > h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        padding-left: 12px;
+        border-left: 3px solid #FCE774;
+
+        color: #5C3328;
+        font-size: 17px;
+        font-weight: 750;
+        letter-spacing: -0.2px;
+    }
+
+    .security-section-icon {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #784B3E;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
     }
 </style>
 
 
-<div class="security-heading">
-    <h2>Account Security</h2>
-    <p class="muted">
-        Monitor account access, review security activity and manage
-        locked staff accounts.
-    </p>
-</div>
+<div class="security-overview">
 
-
-<!-- Security overview -->
-
-<div class="security-metrics">
-
-    <div class="security-metric">
-        <span>Currently Locked Accounts</span>
-        <strong>{{ locked_account_count }}</strong>
+    <div class="security-heading">
+        <h2>Account Security</h2>
+        <p class="muted">
+            Monitor account access, review security activity and manage
+            locked staff accounts.
+        </p>
     </div>
 
-    <div class="security-metric">
-        <span>Failed or Blocked Attempts Today</span>
-        <strong>{{ failed_attempts_today }}</strong>
-    </div>
+    <div class="security-metrics">
 
-    <div class="security-metric">
-        <span>Security Events Today</span>
-        <strong>{{ security_events_today }}</strong>
+        <div class="security-metric">
+            <div class="security-metric-header">
+                <span>Currently Locked Accounts</span>
+                <svg class="security-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+            </div>
+            <strong>{{ locked_account_count }}</strong>
+        </div>
+
+        <div class="security-metric">
+            <div class="security-metric-header">
+                <span>Failed or Blocked Attempts Today</span>
+                <svg class="security-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
+                    <path d="M12 8v4M12 16h.01"></path>
+                </svg>
+            </div>
+            <strong>{{ failed_attempts_today }}</strong>
+        </div>
+
+        <div class="security-metric">
+            <div class="security-metric-header">
+                <span>Security Events Today</span>
+                <svg class="security-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+            </div>
+            <strong>{{ security_events_today }}</strong>
+        </div>
+
     </div>
 
 </div>
@@ -241,7 +411,13 @@
 <!-- Locked accounts -->
 
 <div class="card">
-    <h3>Locked Accounts</h3>
+    <h3>
+        <svg class="security-section-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        Locked Accounts
+    </h3>
 
     <p class="muted">
         Accounts that have reached the failed login threshold and require
@@ -358,7 +534,13 @@
 <!-- Security event history -->
 
 <div class="card" id="security-events">
-    <h3>Security Event History</h3>
+    <h3>
+        <svg class="security-section-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+        </svg>
+        Security Event History
+    </h3>
 
     <p class="muted">
         Recorded login attempts, account lockouts and administrative
@@ -469,24 +651,44 @@
         </div>
 
         <div class="security-pagination">
+
             <span class="muted">
                 Showing {{ events.start_index }}–{{ events.end_index }}
                 of {{ events.paginator.count }} events
             </span>
 
-            <div>
+            <div class="pagination-controls"
+                 role="navigation"
+                 aria-label="Security event pages">
+
                 {% if pagination.previous_url %}
-                    <a href="{{ pagination.previous_url }}">Previous</a>
+                    <a class="button secondary"
+                       href="{{ pagination.previous_url }}">
+                        Previous
+                    </a>
+                {% else %}
+                    <span class="pagination-disabled" aria-disabled="true">
+                        Previous
+                    </span>
                 {% endif %}
 
-                <span class="muted">
+                <span class="pagination-page" aria-current="page">
                     Page {{ events.number }} of {{ events.paginator.num_pages }}
                 </span>
 
                 {% if pagination.next_url %}
-                    <a href="{{ pagination.next_url }}">Next</a>
+                    <a class="button"
+                       href="{{ pagination.next_url }}">
+                        Next
+                    </a>
+                {% else %}
+                    <span class="pagination-disabled" aria-disabled="true">
+                        Next
+                    </span>
                 {% endif %}
+
             </div>
+
         </div>
 
     {% else %}
