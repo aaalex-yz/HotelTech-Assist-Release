@@ -16,61 +16,160 @@
     </a>
 </div>
 
-<div class="card">
+<div class="card" id="support-request-results">
 
     {% if requests %}
 
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Request</th>
 
-    <table>
-        <thead>
-            <tr>
-                <th>Request</th>
-                <th>Location</th>
-                <th>Related Asset</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Assigned Technician</th>
-                <th>Action</th>
-            </tr>
-        </thead>
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.location }}">
+                                Location
+                                <span class="sort-indicator">
+                                    {% if sort_by == "location" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
 
-        <tbody>
-            {% for item in requests %}
-            <tr>
-                <td>#{{ item.id }}</td>
-                <td>{{ item.location }}</td>
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.asset }}">
+                                Related Asset
+                                <span class="sort-indicator">
+                                    {% if sort_by == "asset" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
 
-                <td>
-                    {% if item.asset %}
-                        <a href="{% url 'inventory:asset_detail' item.asset.pk %}">
-                            {{ item.asset.asset_tag }}
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.priority }}">
+                                Priority
+                                <span class="sort-indicator">
+                                    {% if sort_by == "priority" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
+
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.status }}">
+                                Status
+                                <span class="sort-indicator">
+                                    {% if sort_by == "status" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
+
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.technician }}">
+                                Assigned Technician
+                                <span class="sort-indicator">
+                                    {% if sort_by == "technician" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
+
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in requests %}
+                        <tr>
+                            <td>#{{ item.id }}</td>
+                            <td>{{ item.location }}</td>
+
+                            <td>
+                                {% if item.asset %}
+                                    <a href="{% url 'inventory:asset_detail' item.asset.pk %}">
+                                        {{ item.asset.asset_tag }}
+                                    </a>
+                                {% else %}
+                                    Not linked
+                                {% endif %}
+                            </td>
+
+                            <td>{{ item.get_priority_display }}</td>
+                            <td>{{ item.get_status_display }}</td>
+
+                            <td>
+                                {% if item.assigned_to %}
+                                    {{ item.assigned_to.username }}
+                                {% else %}
+                                    Unassigned
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <a href="{% url 'support:request_detail' item.pk %}">
+                                    View
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if requests.has_other_pages %}
+            <div class="pagination-bar">
+
+                <span class="pagination-status">
+                    Showing {{ requests.start_index }}–{{ requests.end_index }}
+                    of {{ requests.paginator.count }} requests
+                </span>
+
+                <div class="pagination-controls"
+                     role="navigation"
+                     aria-label="Support request pages">
+
+                    {% if requests.has_previous %}
+                        <a class="button secondary"
+                           href="{{ previous_page_url }}">
+                            Previous
                         </a>
                     {% else %}
-                        Not linked
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Previous
+                        </span>
                     {% endif %}
-                </td>
 
-                <td>{{ item.get_priority_display }}</td>
-                <td>{{ item.get_status_display }}</td>
+                    <span class="pagination-page" aria-current="page">
+                        Page {{ requests.number }}
+                        of {{ requests.paginator.num_pages }}
+                    </span>
 
-                <td>
-                    {% if item.assigned_to %}
-                        {{ item.assigned_to.username }}
+                    {% if requests.has_next %}
+                        <a class="button"
+                           href="{{ next_page_url }}">
+                            Next
+                        </a>
                     {% else %}
-                        Unassigned
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Next
+                        </span>
                     {% endif %}
-                </td>
 
-                <td>
-                    <a href="{% url 'support:request_detail' item.pk %}">
-                        View
-                    </a>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
+                </div>
+            </div>
+        {% endif %}
 
     {% else %}
         <p>No support requests found.</p>

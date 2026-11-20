@@ -468,3 +468,231 @@ class ManagementDashboardTests(TestCase):
             response,
             "Not linked",
         )
+
+    # DT05: Repeated asset incident results are paginated
+    # without losing access to additional matching assets.
+
+    def test_repeated_asset_incidents_are_paginated(self):
+
+        # Create eleven assets with two incidents each.
+        for index in range(1, 12):
+            asset = Asset.objects.create(
+                asset_tag=f"DASH-PAGE-{index:02d}",
+                category=self.category,
+                location=self.front_desk,
+                asset_status=Asset.AssetStatus.ACTIVE,
+            )
+
+            for incident_number in range(1, 3):
+                self.create_request(
+                    description=(
+                        f"Pagination test asset {index}, "
+                        f"incident {incident_number}."
+                    ),
+                    reporter=self.staff,
+                    assigned_to=self.technician,
+                    asset=asset,
+                    location=self.front_desk,
+                    priority=SupportRequest.Priority.MEDIUM,
+                    status=(
+                        SupportRequest.Status.OPEN
+                        if incident_number == 1
+                        else SupportRequest.Status.RESOLVED
+                    ),
+                )
+
+        self.client.force_login(self.manager)
+
+        dashboard_url = reverse(
+            "support:management_dashboard"
+        )
+
+        # First page should contain ten of eleven assets.
+        first_response = self.client.get(dashboard_url)
+
+        self.assertEqual(first_response.status_code, 200)
+
+        first_page = first_response.context[
+            "repeated_asset_incidents"
+        ]
+
+        self.assertEqual(first_page.paginator.count, 11)
+        self.assertEqual(len(first_page), 10)
+        self.assertEqual(first_page.number, 1)
+        self.assertTrue(first_page.has_next())
+
+        self.assertContains(
+            first_response,
+            "incidents_page=2#repeated-incidents",
+        )
+
+        # Second page should contain the remaining asset.
+        second_response = self.client.get(
+            dashboard_url,
+            {"incidents_page": "2"},
+        )
+
+        self.assertEqual(second_response.status_code, 200)
+
+        second_page = second_response.context[
+            "repeated_asset_incidents"
+        ]
+
+        self.assertEqual(len(second_page), 1)
+        self.assertEqual(second_page.number, 2)
+        self.assertTrue(second_page.has_previous())
+        self.assertFalse(second_page.has_next())
+
+        self.assertEqual(
+            second_page[0]["asset__asset_tag"],
+            "DASH-PAGE-11",
+        )
+
+        self.assertContains(
+            second_response,
+            "incidents_page=1#repeated-incidents",
+        )
+
+    # DT06: Dashboard tables support independent sorting.
+
+    def test_dashboard_tables_can_be_sorted_independently(self):
+
+        # Two incidents on the first asset.
+        low_request = self.create_request(
+            description="Dashboard sort: low priority.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.LOW,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        self.create_request(
+            description="Dashboard sort: medium priority.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.RESOLVED,
+        )
+
+        # Three incidents on the second asset.
+        critical_request = self.create_request(
+            description="Dashboard sort: critical priority.",
+            reporter=self.staff,
+            assigned_to=self.other_technician,
+            asset=self.maintenance_asset,
+            location=self.reception,
+            priority=SupportRequest.Priority.CRITICAL,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        self.create_request(
+            description="Dashboard sort: second asset incident 2.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+            asset=self.maintenance_asset,
+            location=self.reception,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.IN_PROGRESS,
+        )
+
+        self.create_request(
+            description="Dashboard sort: second asset incident 3.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+            asset=self.maintenance_asset,
+            location=self.reception,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.RESOLVED,
+        )
+
+        # Create activity records for independent activity sorting.
+        RequestActivity.objects.create(
+            request=low_request,
+            user=self.staff,
+            activity_type="NOTE",
+            details="Dashboard sorting test note.",
+        )
+
+        RequestActivity.objects.create(
+            request=critical_request,
+            user=self.technician,
+            activity_type="CREATED",
+            details="Dashboard sorting test creation.",
+        )
+
+        self.client.force_login(self.manager)
+
+        response = self.client.get(
+            reverse("support:management_dashboard"),
+            {
+                "ri_sort": "total",
+                "ri_direction": "asc",
+                "rr_sort": "priority",
+                "rr_direction": "asc",
+                "ra_sort": "activity",
+                "ra_direction": "asc",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        # Repeated incidents: two incidents before three.
+        repeated_rows = list(
+            response.context["repeated_asset_incidents"]
+        )
+
+        self.assertEqual(len(repeated_rows), 2)
+
+        self.assertEqual(
+            [row["incident_count"] for row in repeated_rows],
+            [2, 3],
+        )
+
+        self.assertEqual(
+            response.context["repeated_sorting"]["sort_by"],
+            "total",
+        )
+
+        # Recent requests: Low, Medium, Critical.
+        recent_requests = list(
+            response.context["recent_requests"]
+        )
+
+        priorities = [
+            item.priority for item in recent_requests
+        ]
+
+        self.assertEqual(
+            priorities,
+            [
+                SupportRequest.Priority.LOW,
+                SupportRequest.Priority.MEDIUM,
+                SupportRequest.Priority.MEDIUM,
+                SupportRequest.Priority.MEDIUM,
+                SupportRequest.Priority.CRITICAL,
+            ],
+        )
+
+        self.assertEqual(
+            response.context["recent_request_sorting"]["sort_by"],
+            "priority",
+        )
+
+        # Recent activity: alphabetical activity type.
+        recent_activities = list(
+            response.context["recent_activity"]
+        )
+
+        self.assertEqual(
+            [item.activity_type for item in recent_activities],
+            ["CREATED", "NOTE"],
+        )
+
+        self.assertEqual(
+            response.context["recent_activity_sorting"]["sort_by"],
+            "activity",
+        )

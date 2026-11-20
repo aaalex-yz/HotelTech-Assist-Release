@@ -5,7 +5,7 @@
 
 {% block content %}
 
-<div class="card">
+<div class="card" id="asset-results">
 
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
 
@@ -58,33 +58,122 @@
 
     {% if assets %}
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Asset Tag</th>
-                    <th>Category</th>
-                    <th>Location</th>
-                    <th>Operational Status</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                {% for asset in assets %}
+        <div class="table-wrap">
+            <table>
+                <thead>
                     <tr>
-                        <td>
-                            <strong>
-                                <a href="{% url 'inventory:asset_detail' asset.pk %}">
-                                    {{ asset.asset_tag }}
-                                </a>
-                            </strong>
-                        </td>
-                        <td>{{ asset.category.category_name }}</td>
-                        <td>{{ asset.location.location_code }}</td>
-                        <td>{{ asset.get_asset_status_display }}</td>
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.asset_tag }}">
+                                Asset Tag
+                                <span class="sort-indicator">
+                                    {% if sort_by == "asset_tag" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
+
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.category }}">
+                                Category
+                                <span class="sort-indicator">
+                                    {% if sort_by == "category" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
+
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.location }}">
+                                Location
+                                <span class="sort-indicator">
+                                    {% if sort_by == "location" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
+
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.status }}">
+                                Operational Status
+                                <span class="sort-indicator">
+                                    {% if sort_by == "status" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+
+                <tbody>
+                    {% for asset in assets %}
+                        <tr>
+                            <td>
+                                <strong>
+                                    <a href="{% url 'inventory:asset_detail' asset.pk %}">
+                                        {{ asset.asset_tag }}
+                                    </a>
+                                </strong>
+                            </td>
+
+                            <td>{{ asset.category.category_name }}</td>
+                            <td>{{ asset.location.location_code }}</td>
+                            <td>{{ asset.get_asset_status_display }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if assets.has_other_pages %}
+            <div class="pagination-bar">
+
+                <span class="pagination-status">
+                    Showing {{ assets.start_index }}–{{ assets.end_index }}
+                    of {{ assets.paginator.count }} assets
+                </span>
+
+                <div class="pagination-controls"
+                     role="navigation"
+                     aria-label="Asset register pages">
+
+                    {% if assets.has_previous %}
+                        <a class="button secondary"
+                           href="{{ previous_page_url }}">
+                            Previous
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Previous
+                        </span>
+                    {% endif %}
+
+                    <span class="pagination-page" aria-current="page">
+                        Page {{ assets.number }}
+                        of {{ assets.paginator.num_pages }}
+                    </span>
+
+                    {% if assets.has_next %}
+                        <a class="button"
+                           href="{{ next_page_url }}">
+                            Next
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Next
+                        </span>
+                    {% endif %}
+
+                </div>
+            </div>
+        {% endif %}
 
     {% elif search_query %}
 

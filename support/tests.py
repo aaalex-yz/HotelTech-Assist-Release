@@ -529,3 +529,113 @@ class SupportWorkflowTests(TestCase):
             response,
             "Not linked",
         )
+
+    # TC15: Support Requests pagination displays 20 records per page.
+
+    def test_support_request_list_paginates_twenty_records(self):
+
+        for index in range(21):
+            SupportRequest.objects.create(
+                reporter=self.staff,
+                assigned_to=None,
+                asset=self.asset,
+                location=self.front_desk,
+                priority=SupportRequest.Priority.MEDIUM,
+                status=SupportRequest.Status.OPEN,
+                description=f"Pagination fixture {index:02d}.",
+            )
+
+        self.client.force_login(self.staff)
+
+        url = reverse("support:request_list")
+
+        first_response = self.client.get(url)
+
+        self.assertEqual(first_response.status_code, 200)
+
+        first_page = first_response.context["requests"]
+
+        self.assertEqual(first_page.paginator.count, 21)
+        self.assertEqual(len(first_page), 20)
+        self.assertEqual(first_page.number, 1)
+        self.assertTrue(first_page.has_next())
+
+        self.assertContains(
+            first_response,
+            "page=2#support-request-results",
+        )
+
+        second_response = self.client.get(
+            url,
+            {"page": "2"},
+        )
+
+        self.assertEqual(second_response.status_code, 200)
+
+        second_page = second_response.context["requests"]
+
+        self.assertEqual(len(second_page), 1)
+        self.assertEqual(second_page.number, 2)
+        self.assertFalse(second_page.has_next())
+
+        self.assertEqual(
+            second_page[0].description,
+            "Pagination fixture 00.",
+        )
+
+    # TC16: Support Requests can be sorted by priority in both directions.
+
+    def test_support_requests_can_be_sorted_by_priority(self):
+
+        low_request = self.create_request()
+        low_request.priority = SupportRequest.Priority.LOW
+        low_request.save(update_fields=["priority"])
+
+        critical_request = self.create_request()
+        critical_request.priority = SupportRequest.Priority.CRITICAL
+        critical_request.save(update_fields=["priority"])
+
+        self.client.force_login(self.staff)
+
+        url = reverse("support:request_list")
+
+        ascending_response = self.client.get(
+            url,
+            {"sort": "priority", "direction": "asc"},
+        )
+
+        self.assertEqual(ascending_response.status_code, 200)
+
+        ascending_requests = list(
+            ascending_response.context["requests"]
+        )
+
+        self.assertEqual(
+            [item.priority for item in ascending_requests],
+            [
+                SupportRequest.Priority.LOW,
+                SupportRequest.Priority.CRITICAL,
+            ],
+        )
+
+        self.assertEqual(
+            ascending_response.context["sort_by"],
+            "priority",
+        )
+
+        descending_response = self.client.get(
+            url,
+            {"sort": "priority", "direction": "desc"},
+        )
+
+        descending_requests = list(
+            descending_response.context["requests"]
+        )
+
+        self.assertEqual(
+            [item.priority for item in descending_requests],
+            [
+                SupportRequest.Priority.CRITICAL,
+                SupportRequest.Priority.LOW,
+            ],
+        )

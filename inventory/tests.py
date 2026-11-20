@@ -714,3 +714,166 @@ class AssetWorkflowTests(TestCase):
                     response,
                     "MANAGER-ADMIN-UNASSIGNED-REQUEST",
                 )
+    # IT24: Asset Register pagination retains search filters.
+
+    def test_asset_register_paginates_twenty_results_and_retains_search(self):
+
+        for index in range(1, 22):
+            Asset.objects.create(
+                asset_tag=f"PAGE-LAP-{index:03d}",
+                category=self.category,
+                location=self.location,
+                asset_status=Asset.AssetStatus.ACTIVE,
+            )
+
+        self.client.force_login(self.staff)
+
+        url = reverse("inventory:asset_list")
+
+        first_response = self.client.get(
+            url,
+            {"q": "PAGE"},
+        )
+
+        self.assertEqual(first_response.status_code, 200)
+
+        first_page = first_response.context["assets"]
+
+        self.assertEqual(first_page.paginator.count, 21)
+        self.assertEqual(len(first_page), 20)
+        self.assertEqual(first_page.number, 1)
+        self.assertTrue(first_page.has_next())
+
+        self.assertContains(
+            first_response,
+            "q=PAGE&amp;page=2#asset-results",
+        )
+
+        second_response = self.client.get(
+            url,
+            {"q": "PAGE", "page": "2"},
+        )
+
+        self.assertEqual(second_response.status_code, 200)
+
+        second_page = second_response.context["assets"]
+
+        self.assertEqual(len(second_page), 1)
+        self.assertEqual(
+            second_page[0].asset_tag,
+            "PAGE-LAP-021",
+        )
+
+    # IT25: Asset Register supports ascending and descending sorting.
+
+    def test_asset_register_can_sort_asset_tags_both_directions(self):
+
+        Asset.objects.create(
+            asset_tag="AAA-LAP-001",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.ACTIVE,
+        )
+
+        Asset.objects.create(
+            asset_tag="ZZZ-LAP-001",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.ACTIVE,
+        )
+
+        self.client.force_login(self.staff)
+
+        url = reverse("inventory:asset_list")
+
+        ascending_response = self.client.get(
+            url,
+            {"sort": "asset_tag", "direction": "asc"},
+        )
+
+        self.assertEqual(ascending_response.status_code, 200)
+
+        ascending_tags = [
+            asset.asset_tag
+            for asset in ascending_response.context["assets"]
+        ]
+
+        self.assertEqual(
+            ascending_tags,
+            [
+                "AAA-LAP-001",
+                "HTA-LAP-001",
+                "ZZZ-LAP-001",
+            ],
+        )
+
+        descending_response = self.client.get(
+            url,
+            {"sort": "asset_tag", "direction": "desc"},
+        )
+
+        descending_tags = [
+            asset.asset_tag
+            for asset in descending_response.context["assets"]
+        ]
+
+        self.assertEqual(
+            descending_tags,
+            [
+                "ZZZ-LAP-001",
+                "HTA-LAP-001",
+                "AAA-LAP-001",
+            ],
+        )
+
+    # IT26: Asset support request history can be sorted by priority.
+
+    def test_asset_support_history_can_be_sorted_by_priority(self):
+
+        low_request = self.create_support_request(
+            "Asset history sorting: low priority.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+        low_request.priority = SupportRequest.Priority.LOW
+        low_request.save(update_fields=["priority"])
+
+        critical_request = self.create_support_request(
+            "Asset history sorting: critical priority.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+        critical_request.priority = SupportRequest.Priority.CRITICAL
+        critical_request.save(update_fields=["priority"])
+
+        self.client.force_login(self.manager)
+
+        response = self.client.get(
+            reverse(
+                "inventory:asset_detail",
+                args=[self.existing_asset.pk],
+            ),
+            {
+                "history_sort": "priority",
+                "history_direction": "asc",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        history = list(
+            response.context["related_requests"]
+        )
+
+        self.assertEqual(
+            [item.priority for item in history],
+            [
+                SupportRequest.Priority.LOW,
+                SupportRequest.Priority.CRITICAL,
+            ],
+        )
+
+        self.assertEqual(
+            response.context["history_sorting"]["sort_by"],
+            "priority",
+        )

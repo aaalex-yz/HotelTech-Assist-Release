@@ -1,12 +1,25 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Count, Q
-from inventory.models import Asset
+from django.db.models import (
+    Case,
+    Count,
+    IntegerField,
+    Q,
+    Subquery,
+    Value,
+    When,
+)
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import Roles, role_required, user_has_role
+from config.table_sorting import (
+    apply_table_sorting,
+    get_pagination_urls,
+)
+from inventory.models import Asset
 from .forms import (
     ActivityForm,
     AssignTechnicianForm,
@@ -94,6 +107,23 @@ def management_dashboard(request):
         SupportRequest.Status.OPEN,
         SupportRequest.Status.IN_PROGRESS,
         SupportRequest.Status.ON_HOLD,
+    )
+
+    priority_order = Case(
+        When(priority=SupportRequest.Priority.LOW, then=Value(1)),
+        When(priority=SupportRequest.Priority.MEDIUM, then=Value(2)),
+        When(priority=SupportRequest.Priority.HIGH, then=Value(3)),
+        When(priority=SupportRequest.Priority.CRITICAL, then=Value(4)),
+        output_field=IntegerField(),
+    )
+
+    status_order = Case(
+        When(status=SupportRequest.Status.OPEN, then=Value(1)),
+        When(status=SupportRequest.Status.IN_PROGRESS, then=Value(2)),
+        When(status=SupportRequest.Status.ON_HOLD, then=Value(3)),
+        When(status=SupportRequest.Status.RESOLVED, then=Value(4)),
+        When(status=SupportRequest.Status.CLOSED, then=Value(5)),
+        output_field=IntegerField(),
     )
 
     # Support request counts by priority.
@@ -189,7 +219,10 @@ def management_dashboard(request):
         .order_by("-total", "location__location_code")[:5]
     )
 
-    # Identify assets associated with repeated incidents.
+    # ---------------------------------------------------------
+    # Repeated incidents by asset
+    # ---------------------------------------------------------
+
     repeated_asset_incidents = (
         requests.filter(asset__isnull=False)
         .values(
@@ -205,24 +238,123 @@ def management_dashboard(request):
             ),
         )
         .filter(incident_count__gte=2)
-        .order_by("-incident_count", "asset__asset_tag")[:10]
+    )
+
+    repeated_asset_options = {
+        "asset_tag": "asset__asset_tag",
+        "category": "asset__category__category_name",
+        "total": "incident_count",
+        "active": "active_incident_count",
+    }
+
+    repeated_asset_incidents, repeated_sorting = (
+        apply_table_sorting(
+            repeated_asset_incidents,
+            request,
+            repeated_asset_options,
+            sort_parameter="ri_sort",
+            direction_parameter="ri_direction",
+            default_sort="total",
+            default_direction="desc",
+            tie_breaker="asset_id",
+            page_parameter="incidents_page",
+            anchor="repeated-incidents",
+        )
+    )
+
+    repeated_asset_incidents = Paginator(
+        repeated_asset_incidents,
+        10,
+    ).get_page(request.GET.get("incidents_page"))
+
+    repeated_pagination = get_pagination_urls(
+        request,
+        repeated_asset_incidents,
+        page_parameter="incidents_page",
+        anchor="repeated-incidents",
+    )
+
+    # ---------------------------------------------------------
+    # Recent support requests: retain the latest eight records
+    # ---------------------------------------------------------
+
+    recent_request_ids = (
+        requests.order_by("-id")
+        .values("pk")[:8]
     )
 
     recent_requests = (
-        requests.select_related(
+        requests.filter(
+            pk__in=Subquery(recent_request_ids)
+        )
+        .select_related(
             "location",
             "asset",
             "assigned_to",
         )
-        .order_by("-id")[:8]
+    )
+
+    recent_request_options = {
+        "location": "location__location_code",
+        "asset": "asset__asset_tag",
+        "priority": priority_order,
+        "status": status_order,
+        "technician": "assigned_to__username",
+    }
+
+    recent_requests, recent_request_sorting = (
+        apply_table_sorting(
+            recent_requests,
+            request,
+            recent_request_options,
+            sort_parameter="rr_sort",
+            direction_parameter="rr_direction",
+            default_ordering="-id",
+            tie_breaker="id",
+            page_parameter="rr_page",
+            anchor="recent-requests",
+        )
+    )
+
+    # ---------------------------------------------------------
+    # Recent activity: retain the latest eight activity records
+    # ---------------------------------------------------------
+
+    recent_activity_ids = (
+        RequestActivity.objects
+        .order_by("-recorded_at", "-id")
+        .values("pk")[:8]
     )
 
     recent_activity = (
-        RequestActivity.objects.select_related(
+        RequestActivity.objects
+        .filter(pk__in=Subquery(recent_activity_ids))
+        .select_related(
             "request",
             "user",
         )
-        .order_by("-recorded_at")[:8]
+    )
+
+    recent_activity_options = {
+        "date": "recorded_at",
+        "request": "request_id",
+        "activity": "activity_type",
+        "user": "user__username",
+    }
+
+    recent_activity, recent_activity_sorting = (
+        apply_table_sorting(
+            recent_activity,
+            request,
+            recent_activity_options,
+            sort_parameter="ra_sort",
+            direction_parameter="ra_direction",
+            default_sort="date",
+            default_direction="desc",
+            tie_breaker="id",
+            page_parameter="ra_page",
+            anchor="recent-activity",
+        )
     )
 
     context = {
@@ -250,8 +382,12 @@ def management_dashboard(request):
         "asset_status_summary": asset_status_summary,
         "location_summary": location_summary,
         "repeated_asset_incidents": repeated_asset_incidents,
+        "repeated_sorting": repeated_sorting,
+        "repeated_pagination": repeated_pagination,
         "recent_requests": recent_requests,
+        "recent_request_sorting": recent_request_sorting,
         "recent_activity": recent_activity,
+        "recent_activity_sorting": recent_activity_sorting,
     }
 
     return render(
@@ -271,15 +407,64 @@ def request_list(request):
             "location",
             "asset",
         )
-        .order_by("-id")
+    )
+
+    priority_order = Case(
+        When(priority=SupportRequest.Priority.LOW, then=Value(1)),
+        When(priority=SupportRequest.Priority.MEDIUM, then=Value(2)),
+        When(priority=SupportRequest.Priority.HIGH, then=Value(3)),
+        When(priority=SupportRequest.Priority.CRITICAL, then=Value(4)),
+        output_field=IntegerField(),
+    )
+
+    status_order = Case(
+        When(status=SupportRequest.Status.OPEN, then=Value(1)),
+        When(status=SupportRequest.Status.IN_PROGRESS, then=Value(2)),
+        When(status=SupportRequest.Status.ON_HOLD, then=Value(3)),
+        When(status=SupportRequest.Status.RESOLVED, then=Value(4)),
+        When(status=SupportRequest.Status.CLOSED, then=Value(5)),
+        output_field=IntegerField(),
+    )
+
+    sort_options = {
+        "location": "location__location_code",
+        "asset": "asset__asset_tag",
+        "priority": priority_order,
+        "status": status_order,
+        "technician": "assigned_to__username",
+    }
+
+    requests, sorting_context = apply_table_sorting(
+        requests,
+        request,
+        sort_options,
+        default_ordering="-id",
+        tie_breaker="id",
+        page_parameter="page",
+        anchor="support-request-results",
+    )
+
+    requests = Paginator(
+        requests,
+        20,
+    ).get_page(request.GET.get("page"))
+
+    pagination_context = get_pagination_urls(
+        request,
+        requests,
+        page_parameter="page",
+        anchor="support-request-results",
     )
 
     return render(
         request,
         "support/request_list.html",
-        {"requests": requests},
+        {
+            "requests": requests,
+            **sorting_context,
+            **pagination_context,
+        },
     )
-
 
 @login_required
 def create_request(request):
