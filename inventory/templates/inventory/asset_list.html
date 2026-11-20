@@ -1,13 +1,36 @@
-
 {% extends "support/base.html" %}
 
 {% block title %}Asset Register | HotelTech Assist{% endblock %}
 
 {% block content %}
 
+<style nonce="{{ csp_nonce }}">
+    .asset-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .asset-search-form {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin: 20px 0;
+    }
+
+    .asset-search-input {
+        width: 350px;
+        max-width: 100%;
+        margin-top: 6px;
+    }
+</style>
+
 <div class="card" id="asset-results">
 
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div class="asset-header">
 
         <div>
             <h2>Asset Register</h2>
@@ -31,7 +54,7 @@
     </div>
 
     <form method="get" action="{% url 'inventory:asset_list' %}"
-          style="display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 20px 0;">
+          class="asset-search-form">
 
         <div>
             <label for="asset-search">Search assets</label>
@@ -42,7 +65,7 @@
                 name="q"
                 value="{{ search_query }}"
                 placeholder="Asset tag, category or location"
-                style="width: 350px; max-width: 100%; margin-top: 6px;"
+                class="asset-search-input"
             >
         </div>
 

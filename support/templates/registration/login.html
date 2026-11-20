@@ -1,27 +1,484 @@
-
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login | HotelTech Assist</title>
+    <meta name="theme-color" content="#5C3328">
+
+    <title>Log in | HotelTech Assist</title>
+
+    <link
+        rel="icon"
+        type="image/x-icon"
+        href="{% static 'support/images/favicons/favicon.ico' %}"
+    >
+
+    <style nonce="{{ csp_nonce }}">
+        :root {
+            --brand-brown: #5C3328;
+            --brand-brown-dark: #42231c;
+            --brand-yellow: #FCE774;
+            --text-primary: #292321;
+            --text-secondary: #77706c;
+            --border: #e8e2df;
+            --surface: #ffffff;
+            --background: #f7f4f2;
+            --error: #b42318;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            font-family: Inter, "Segoe UI", Arial, sans-serif;
+            color: var(--text-primary);
+            background: #241a17;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: -80px;
+            z-index: -1;
+            background:
+                radial-gradient(
+                    circle at 18% 25%,
+                    rgba(252, 231, 116, 0.22),
+                    transparent 33%
+                ),
+                radial-gradient(
+                    circle at 82% 75%,
+                    rgba(130, 75, 57, 0.65),
+                    transparent 38%
+                ),
+                linear-gradient(135deg, #241a17, #3d2821);
+            filter: blur(18px);
+        }
+
+        .login-card {
+            width: min(1120px, 100%);
+            min-height: 650px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+            background: var(--surface);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 24px;
+            box-shadow: 0 28px 90px rgba(0, 0, 0, 0.32);
+        }
+
+        .login-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: clamp(36px, 5vw, 76px);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 42px;
+        }
+
+        .brand img {
+            display: block;
+            width: 300px;
+            max-width: 100%;
+            max-height: 90px;
+            object-fit: contain;
+            object-position: center;
+        }
+
+        .login-heading {
+            margin-bottom: 34px;
+            text-align: center;
+        }
+
+        .login-heading h1 {
+            margin: 0 0 10px;
+            font-size: clamp(27px, 3vw, 35px);
+            line-height: 1.2;
+            letter-spacing: -1.1px;
+            font-weight: 750;
+            color: var(--brand-brown);
+        }
+
+        .login-heading p {
+            margin: 0;
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .login-form {
+            width: 100%;
+        }
+
+        .form-field {
+            margin-bottom: 23px;
+        }
+
+        .form-field label {
+            display: block;
+            margin-bottom: 9px;
+            font-size: 13px;
+            font-weight: 650;
+            color: #3b302c;
+        }
+
+        .form-field input {
+            width: 100%;
+            height: 52px;
+            padding: 0 15px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            outline: none;
+            background: #fff;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-field input:focus {
+            border-color: var(--brand-brown);
+            box-shadow: 0 0 0 3px rgba(92, 51, 40, 0.10);
+        }
+
+        .form-field input::placeholder {
+            color: #aaa29e;
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+
+        .password-wrapper input {
+            padding-right: 72px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 13px;
+            transform: translateY(-50%);
+            padding: 6px;
+            border: 0;
+            background: transparent;
+            color: var(--brand-brown);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .password-toggle:hover {
+            color: var(--brand-brown-dark);
+        }
+
+        .login-button {
+            width: 100%;
+            min-height: 52px;
+            margin-top: 8px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--brand-brown);
+            color: #fff;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+        }
+
+        .login-button:hover {
+            background: var(--brand-brown-dark);
+            transform: translateY(-1px);
+        }
+
+        .login-button:focus-visible,
+        .password-toggle:focus-visible {
+            outline: 3px solid var(--brand-yellow);
+            outline-offset: 3px;
+        }
+
+        .login-error {
+            margin-bottom: 24px;
+            padding: 13px 15px;
+            border: 1px solid #f3c6c3;
+            border-radius: 9px;
+            background: #fff3f2;
+            color: var(--error);
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .login-error ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+
+        .field-error {
+            margin-top: 7px;
+            color: var(--error);
+            font-size: 12px;
+        }
+
+        .login-footer {
+            margin-top: 48px;
+            color: #99918c;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .illustration-panel {
+            position: relative;
+            min-height: 100%;
+            overflow: hidden;
+            background: var(--brand-brown);
+        }
+
+        .illustration-panel img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center;
+        }
+
+        .illustration-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 48px;
+            background: linear-gradient(
+                to top,
+                rgba(35, 21, 16, 0.72),
+                rgba(35, 21, 16, 0.05) 65%
+            );
+        }
+
+        .illustration-caption {
+            max-width: 360px;
+            color: #fff;
+        }
+
+        .illustration-caption h2 {
+            margin: 0 0 12px;
+            font-size: 27px;
+            line-height: 1.25;
+            letter-spacing: -0.5px;
+        }
+
+        .illustration-caption p {
+            margin: 0;
+            color: rgba(255, 255, 255, 0.82);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        @media (max-width: 850px) {
+            .login-card {
+                width: min(520px, 100%);
+                min-height: auto;
+                grid-template-columns: 1fr;
+            }
+
+            .login-panel {
+                padding: 48px clamp(28px, 8vw, 56px);
+            }
+
+            .brand {
+                margin-bottom: 42px;
+            }
+
+            .illustration-panel {
+                display: none;
+            }
+
+            .login-footer {
+                margin-top: 36px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 16px;
+            }
+
+            .login-card {
+                border-radius: 17px;
+            }
+
+            .login-panel {
+                padding: 36px 25px;
+            }
+
+            .brand img {
+                width: 260px;
+                max-width: 100%;
+            }
+
+            .login-heading h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
 </head>
+
 <body>
+    <main class="login-card">
+        <section class="login-panel" aria-labelledby="login-title">
 
-    <h1>HotelTech Assist</h1>
-    <h2>Staff Login</h2>
+            <div class="brand">
+                <img
+                    src="{% static 'support/images/brand/hoteltech-assist-logo.png' %}"
+                    alt="HotelTech Assist"
+                >
+            </div>
 
-    {% if form.errors %}
-        <p>Invalid username or password. Please try again.</p>
-    {% endif %}
+            <div class="login-heading">
+                <h1 id="login-title">Log in to your account</h1>
+                <p>
+                    Welcome back. Enter your staff credentials to access
+                    HotelTech Assist.
+                </p>
+            </div>
 
-    <form method="post">
-        {% csrf_token %}
+            {% if form.errors %}
+                <div class="login-error" role="alert">
+                    {% if form.non_field_errors %}
+                        {{ form.non_field_errors }}
+                    {% else %}
+                        Please check your credentials and try again.
+                    {% endif %}
+                </div>
+            {% endif %}
 
-        {{ form.as_p }}
+            <form method="post" class="login-form">
+                {% csrf_token %}
 
-        <button type="submit">Sign In</button>
-    </form>
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
 
+                <div class="form-field">
+                    <label for="{{ form.username.id_for_label }}">
+                        Username
+                    </label>
+
+                    {{ form.username }}
+
+                    {% if form.username.errors %}
+                        <div class="field-error">
+                            {{ form.username.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="form-field">
+                    <label for="{{ form.password.id_for_label }}">
+                        Password
+                    </label>
+
+                    <div class="password-wrapper">
+                        {{ form.password }}
+
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            id="password-toggle"
+                            aria-label="Show password"
+                            aria-pressed="false"
+                        >
+                            Show
+                        </button>
+                    </div>
+
+                    {% if form.password.errors %}
+                        <div class="field-error">
+                            {{ form.password.errors|striptags }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <button type="submit" class="login-button">
+                    Log in
+                </button>
+            </form>
+
+            <footer class="login-footer">
+                HotelTech Assist · Internal hotel support platform
+            </footer>
+        </section>
+
+        <aside class="illustration-panel" aria-label="HotelTech Assist">
+            <img
+                src="{% static 'support/images/login/login-illustration.png' %}"
+                alt=""
+            >
+
+            <div class="illustration-overlay">
+                <div class="illustration-caption">
+                    <h2>Better support. Smoother operations.</h2>
+                    <p>
+                        Bringing hotel teams, technical support and asset
+                        management together in one place.
+                    </p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script nonce="{{ csp_nonce }}">
+        document.addEventListener("DOMContentLoaded", function () {
+            const passwordInput = document.getElementById("id_password");
+            const toggleButton = document.getElementById("password-toggle");
+
+            if (!passwordInput || !toggleButton) {
+                return;
+            }
+
+            toggleButton.addEventListener("click", function () {
+                const passwordVisible = passwordInput.type === "text";
+
+                passwordInput.type = passwordVisible ? "password" : "text";
+                toggleButton.textContent = passwordVisible ? "Show" : "Hide";
+                toggleButton.setAttribute(
+                    "aria-label",
+                    passwordVisible ? "Show password" : "Hide password"
+                );
+                toggleButton.setAttribute(
+                    "aria-pressed",
+                    String(!passwordVisible)
+                );
+            });
+        });
+    </script>
 </body>
 </html>

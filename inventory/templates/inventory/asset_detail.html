@@ -4,9 +4,23 @@
 
 {% block content %}
 
+<style nonce="{{ csp_nonce }}">
+    .asset-detail-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+    }
+
+    .asset-detail-actions {
+        margin-top: 20px;
+    }
+</style>
+
 <div class="card">
 
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+    <div class="asset-detail-header">
 
         <div>
             <h2>Asset Details</h2>
@@ -58,7 +72,7 @@
         </tbody>
     </table>
 
-    <div style="margin-top: 20px;">
+    <div class="asset-detail-actions">
         <a href="{% url 'inventory:asset_list' %}" class="button secondary">
             Back to Asset Register
         </a>

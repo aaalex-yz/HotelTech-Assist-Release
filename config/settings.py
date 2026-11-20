@@ -9,9 +9,12 @@ https://docs.djangoproject.com/en/6.1/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
+import ipaddress
+
 import os
 from dotenv import load_dotenv
 from pathlib import Path
+from django.utils.csp import CSP
 from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -34,6 +37,30 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+# Trusted reverse proxy networks.
+#
+# Empty by default: local development does not trust forwarded
+# client-IP headers.
+#
+# Configure through the TRUSTED_PROXY_CIDRS environment variable
+# only when the application is deployed behind known proxies.
+
+raw_trusted_proxy_cidrs = os.getenv(
+    "TRUSTED_PROXY_CIDRS",
+    "",
+)
+
+try:
+    TRUSTED_PROXY_CIDRS = tuple(
+        ipaddress.ip_network(value.strip(), strict=False)
+        for value in raw_trusted_proxy_cidrs.split(",")
+        if value.strip()
+    )
+
+except ValueError as exc:
+    raise ImproperlyConfigured(
+        "TRUSTED_PROXY_CIDRS contains an invalid IP network."
+    ) from exc
 
 # Application definition
 
@@ -51,12 +78,15 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    'django.middleware.security.SecurityMiddleware',
+    "accounts.middleware.TrustedProxyHTTPSMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'accounts.middleware.LockedAccountMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -72,6 +102,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                "django.template.context_processors.csp",
             ],
         },
     },
@@ -138,6 +169,178 @@ LOGIN_URL = "/accounts/login/"
 LOGIN_REDIRECT_URL = "/support/"
 
 LOGOUT_REDIRECT_URL = "/accounts/login/"
+
+# ---------------------------------------------------------
+# Session and cookie security
+# ---------------------------------------------------------
+
+# Session expires after 30 minutes of inactivity.
+SESSION_COOKIE_AGE = 30 * 60
+
+# Refresh session expiry whenever an active session makes a request.
+SESSION_SAVE_EVERY_REQUEST = True
+
+# Retain the session across browser restarts, subject to inactivity expiry.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
+# Session cookie protection.
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
+# CSRF cookie protection.
+CSRF_COOKIE_SAMESITE = "Lax"
+
+# Enable Secure cookies only when the deployment uses HTTPS.
+# Keep this false in local HTTP development.
+SECURE_COOKIES = (
+    os.getenv(
+        "DJANGO_SECURE_COOKIES",
+        "false",
+    ).strip().lower()
+    in {"1", "true", "yes", "on"}
+)
+
+SESSION_COOKIE_SECURE = SECURE_COOKIES
+CSRF_COOKIE_SECURE = SECURE_COOKIES
+
+# ---------------------------------------------------------
+# HTTPS enforcement and transport security
+# ---------------------------------------------------------
+
+def env_bool(name, default=False):
+    value = os.getenv(name)
+
+    if value is None:
+        return default
+
+    return value.strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+
+
+SECURE_SSL_REDIRECT = env_bool(
+    "DJANGO_SECURE_SSL_REDIRECT",
+    False,
+)
+
+try:
+    SECURE_HSTS_SECONDS = int(
+        os.getenv(
+            "DJANGO_SECURE_HSTS_SECONDS",
+            "0",
+        )
+    )
+except ValueError as exc:
+    raise ImproperlyConfigured(
+        "DJANGO_SECURE_HSTS_SECONDS must be an integer."
+    ) from exc
+
+if SECURE_HSTS_SECONDS < 0:
+    raise ImproperlyConfigured(
+        "DJANGO_SECURE_HSTS_SECONDS cannot be negative."
+    )
+
+SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool(
+    "DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS",
+    False,
+)
+
+SECURE_HSTS_PRELOAD = env_bool(
+    "DJANGO_SECURE_HSTS_PRELOAD",
+    False,
+)
+
+# Avoid enabling transport security without secure cookies.
+if (
+    SECURE_SSL_REDIRECT or SECURE_HSTS_SECONDS > 0
+) and not SECURE_COOKIES:
+    raise ImproperlyConfigured(
+        "HTTPS enforcement and HSTS require "
+        "DJANGO_SECURE_COOKIES=true."
+    )
+
+
+# HSTS preload has strict requirements.
+if SECURE_HSTS_PRELOAD and (
+    not SECURE_HSTS_INCLUDE_SUBDOMAINS
+    or SECURE_HSTS_SECONDS < 31536000
+):
+    raise ImproperlyConfigured(
+        "HSTS preload requires includeSubDomains "
+        "and at least 31536000 seconds of HSTS."
+    )
+
+
+# ---------------------------------------------------------
+# Content Security Policy (CSP)
+# ---------------------------------------------------------
+
+# Enforced policy: requires per-response nonces for inline
+# scripts and styles and blocks inline attribute handlers.
+
+SECURE_CSP = {
+    "default-src": [CSP.SELF],
+    "base-uri": [CSP.SELF],
+    "object-src": [CSP.NONE],
+    "frame-ancestors": [CSP.NONE],
+    "frame-src": [CSP.NONE],
+    "form-action": [CSP.SELF],
+
+    "script-src": [
+        CSP.SELF,
+        CSP.NONCE,
+    ],
+
+    "script-src-attr": [
+        CSP.NONE,
+    ],
+
+    "style-src": [
+        CSP.SELF,
+        CSP.NONCE,
+    ],
+
+    "style-src-attr": [
+        CSP.NONE,
+    ],
+
+    "img-src": [
+        CSP.SELF,
+        "data:",
+    ],
+
+    "font-src": [
+        CSP.SELF,
+        "data:",
+    ],
+
+    "connect-src": [
+        CSP.SELF,
+    ],
+
+    "manifest-src": [
+        CSP.SELF,
+    ],
+
+    "media-src": [
+        CSP.SELF,
+    ],
+
+    "worker-src": [
+        CSP.SELF,
+    ],
+}
+
+# Additional browser security headers.
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+
+X_FRAME_OPTIONS = "DENY"
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration

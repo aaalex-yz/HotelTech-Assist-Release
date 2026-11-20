@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,7 +6,7 @@
 
     <title>{% block title %}HotelTech Assist{% endblock %}</title>
 
-    <style>
+    <style nonce="{{ csp_nonce }}">
         * {
             box-sizing: border-box;
         }
@@ -346,7 +345,22 @@
             font-weight: normal;
         }
 
+        /* Screen-reader accessibility */
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
     </style>
+
 </head>
 
 <body>
@@ -367,6 +381,13 @@
                     </a>
                 {% endif %}
             {% endif %}
+
+        {% endif %}
+
+                {% if user.is_superuser or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+            <a href="{% url 'security_dashboard' %}">
+                Account Security
+            </a>
         {% endif %}
 
         <a href="{% url 'support:request_list' %}">

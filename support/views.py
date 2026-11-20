@@ -516,8 +516,10 @@ def request_detail(request, pk):
         pk=pk,
     )
 
-    activities = support_request.activities.select_related(
-        "user"
+    activities = (
+        support_request.activities
+        .select_related("user")
+        .order_by("-recorded_at", "-id")
     )
 
     activity_form = ActivityForm()

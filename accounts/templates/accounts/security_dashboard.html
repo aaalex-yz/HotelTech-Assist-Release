@@ -1,0 +1,521 @@
+{% extends "support/base.html" %}
+
+{% block title %}Account Security | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<style nonce="{{ csp_nonce }}">
+    .security-heading {
+        margin-bottom: 22px;
+    }
+
+    .security-heading h2 {
+        margin-bottom: 6px;
+    }
+
+    .security-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 15px;
+        margin-bottom: 22px;
+    }
+
+    .security-metric {
+        padding: 20px;
+        border: 1px solid #e5e9ef;
+        border-radius: 8px;
+        background: white;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .security-metric span {
+        display: block;
+        color: #6b7785;
+        font-size: 13px;
+    }
+
+    .security-metric strong {
+        display: block;
+        margin-top: 8px;
+        color: #5C3328;
+        font-size: 28px;
+    }
+
+    .security-table {
+        min-width: 720px;
+        font-size: 13px;
+    }
+
+    .security-table th,
+    .security-table td {
+        padding: 12px 10px;
+        vertical-align: middle;
+    }
+
+    .security-warning {
+        color: #a13c24;
+        font-weight: 700;
+    }
+
+    .unlock-form {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-width: 260px;
+        margin: 0;
+    }
+
+    .unlock-form textarea {
+        flex: 1 1 180px;
+        width: 100%;
+        min-width: 150px;
+        max-width: 240px;
+        min-height: 38px;
+        max-height: 120px;
+        margin: 0;
+        padding: 9px 10px;
+        border: 1px solid #ccd4dd;
+        border-radius: 5px;
+        resize: none;
+        overflow-y: hidden;
+        line-height: 1.4;
+        font: inherit;
+        box-sizing: border-box;
+    }
+
+    .unlock-form textarea:focus {
+        outline: none;
+        border-color: #5C3328;
+        box-shadow: 0 0 0 2px rgba(92, 51, 40, 0.12);
+    }
+
+    .unlock-button {
+        align-self: center;
+        background: #5C3328;
+        white-space: nowrap;
+    }
+
+    .unlock-button:hover {
+        background: #42231c;
+    }
+
+    .filter-form {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .filter-field {
+        flex: 1;
+        min-width: 145px;
+    }
+
+    .filter-field label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .filter-field input,
+    .filter-field select {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+    }
+
+    .filter-actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    .audit-details {
+        max-width: 300px;
+        overflow-wrap: anywhere;
+    }
+
+    .security-pagination {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+    }
+
+    .security-pagination a {
+        display: inline-block;
+        padding: 9px 13px;
+        border-radius: 5px;
+        background: #5C3328;
+        color: white;
+        text-decoration: none;
+    }
+
+    .security-pagination a:hover {
+        background: #42231c;
+    }
+
+    .security-pagination .muted {
+        margin: 0;
+    }
+
+    .security-empty {
+        color: #6b7785;
+        font-size: 13px;
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    @media (max-width: 600px) {
+        .security-metric {
+            padding: 15px;
+        }
+
+        .security-metric strong {
+            font-size: 24px;
+        }
+
+        .filter-form {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .filter-actions {
+            width: 100%;
+        }
+
+        .filter-actions button,
+        .filter-actions a {
+            flex: 1;
+            text-align: center;
+        }
+    }
+</style>
+
+
+<div class="security-heading">
+    <h2>Account Security</h2>
+    <p class="muted">
+        Monitor account access, review security activity and manage
+        locked staff accounts.
+    </p>
+</div>
+
+
+<!-- Security overview -->
+
+<div class="security-metrics">
+
+    <div class="security-metric">
+        <span>Currently Locked Accounts</span>
+        <strong>{{ locked_account_count }}</strong>
+    </div>
+
+    <div class="security-metric">
+        <span>Failed or Blocked Attempts Today</span>
+        <strong>{{ failed_attempts_today }}</strong>
+    </div>
+
+    <div class="security-metric">
+        <span>Security Events Today</span>
+        <strong>{{ security_events_today }}</strong>
+    </div>
+
+</div>
+
+
+<!-- Locked accounts -->
+
+<div class="card">
+    <h3>Locked Accounts</h3>
+
+    <p class="muted">
+        Accounts that have reached the failed login threshold and require
+        authorised intervention.
+    </p>
+
+    {% if locked_accounts %}
+        <div class="table-wrap">
+            <table class="security-table">
+                <thead>
+                    <tr>
+                        <th>Account</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Failed Attempts</th>
+                        <th>Locked Since</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for account in locked_accounts %}
+                        <tr>
+                            <td>
+                                <strong>{{ account.username }}</strong>
+                                <br>
+                                <span class="muted">
+                                    {{ account.work_email }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {% if account.role %}
+                                    {{ account.role.role_name }}
+                                {% else %}
+                                    No role
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if account.department %}
+                                    {{ account.department.department_name }}
+                                {% else %}
+                                    Not assigned
+                                {% endif %}
+                            </td>
+
+                            <td class="security-warning">
+                                {{ account.failed_login_attempts }}
+                            </td>
+
+                            <td>
+                                {% if account.locked_at %}
+                                    {{ account.locked_at|date:"d M Y, H:i" }}
+                                {% else %}
+                                    Not recorded
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if account.can_unlock %}
+                                    <form
+                                        method="post"
+                                        action="{% url 'unlock_account' account.pk %}"
+                                        class="unlock-form"
+                                    >
+                                        {% csrf_token %}
+
+                                        <label
+                                            class="sr-only"
+                                            for="unlock-reason-{{ account.pk }}"
+                                        >
+                                            Reason for unlocking {{ account.username }}
+                                        </label>
+
+                                        <textarea
+                                            id="unlock-reason-{{ account.pk }}"
+                                            name="reason"
+                                            class="unlock-reason"
+                                            rows="1"
+                                            wrap="soft"
+                                            placeholder="Reason for unlocking"
+                                            minlength="10"
+                                            maxlength="500"
+                                            required
+                                        ></textarea>
+
+                                        <button
+                                            type="submit"
+                                            class="unlock-button"
+                                        >
+                                            Unlock
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    <span class="muted">
+                                        Administrator required
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="security-empty">
+            No accounts are currently locked.
+        </p>
+    {% endif %}
+</div>
+
+
+<!-- Security event history -->
+
+<div class="card" id="security-events">
+    <h3>Security Event History</h3>
+
+    <p class="muted">
+        Recorded login attempts, account lockouts and administrative
+        unlock actions.
+    </p>
+
+    <form method="get" class="filter-form">
+
+        <div class="filter-field">
+            <label for="{{ filter_form.event_type.id_for_label }}">
+                Event Type
+            </label>
+            {{ filter_form.event_type }}
+        </div>
+
+        <div class="filter-field">
+            <label for="{{ filter_form.username.id_for_label }}">
+                Username
+            </label>
+            {{ filter_form.username }}
+        </div>
+
+        <div class="filter-field">
+            <label for="{{ filter_form.date_from.id_for_label }}">
+                From
+            </label>
+            {{ filter_form.date_from }}
+        </div>
+
+        <div class="filter-field">
+            <label for="{{ filter_form.date_to.id_for_label }}">
+                To
+            </label>
+            {{ filter_form.date_to }}
+        </div>
+
+        <div class="filter-actions">
+            <button type="submit">Filter</button>
+
+            <a
+                href="{% url 'security_dashboard' %}#security-events"
+                class="button secondary"
+            >
+                Clear
+            </a>
+        </div>
+
+    </form>
+
+    {% if filter_form.errors %}
+        <p class="errorlist">
+            Please review the date filters.
+        </p>
+    {% endif %}
+
+    {% if events %}
+        <div class="table-wrap">
+            <table class="security-table">
+                <thead>
+                    <tr>
+                        <th>Date and Time</th>
+                        <th>Event</th>
+                        <th>Username</th>
+                        <th>Performed By</th>
+                        <th>Source IP</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for event in events %}
+                        <tr>
+                            <td>
+                                {{ event.created_at|date:"d M Y, H:i:s" }}
+                            </td>
+
+                            <td>
+                                {{ event.get_event_type_display }}
+                            </td>
+
+                            <td>
+                                {% if event.account %}
+                                    {{ event.account.username }}
+                                {% else %}
+                                    {{ event.username_attempted|default:"Unknown" }}
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if event.actor %}
+                                    {{ event.actor.username }}
+                                {% else %}
+                                    System
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {{ event.ip_address|default:"Not recorded" }}
+                            </td>
+
+                            <td class="audit-details">
+                                {{ event.details|truncatechars:120 }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="security-pagination">
+            <span class="muted">
+                Showing {{ events.start_index }}–{{ events.end_index }}
+                of {{ events.paginator.count }} events
+            </span>
+
+            <div>
+                {% if pagination.previous_url %}
+                    <a href="{{ pagination.previous_url }}">Previous</a>
+                {% endif %}
+
+                <span class="muted">
+                    Page {{ events.number }} of {{ events.paginator.num_pages }}
+                </span>
+
+                {% if pagination.next_url %}
+                    <a href="{{ pagination.next_url }}">Next</a>
+                {% endif %}
+            </div>
+        </div>
+
+    {% else %}
+        <p class="security-empty">
+            No security events match the selected filters.
+        </p>
+    {% endif %}
+</div>
+
+<script nonce="{{ csp_nonce }}">
+    document.querySelectorAll(".unlock-reason").forEach(function (field) {
+
+        function resizeField() {
+            field.style.height = "auto";
+
+            const maxHeight = 120;
+            const requiredHeight = field.scrollHeight;
+
+            field.style.height =
+                Math.min(requiredHeight, maxHeight) + "px";
+
+            field.style.overflowY =
+                requiredHeight > maxHeight ? "auto" : "hidden";
+        }
+
+        field.addEventListener("input", resizeField);
+
+        resizeField();
+    });
+</script>
+
+{% endblock %}
