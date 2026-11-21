@@ -408,7 +408,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC12: Closed requests cannot be reopened
+    # TC12: Manager can close a resolved request
 
     def test_manager_can_close_resolved_request(self):
         support_request = self.create_request(

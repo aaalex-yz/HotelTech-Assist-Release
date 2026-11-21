@@ -52,7 +52,9 @@ class SupportRequestForm(forms.ModelForm):
         )
 
         self.fields["asset"].queryset = (
-            Asset.objects.order_by("asset_tag")
+            Asset.objects.filter(
+                asset_status=Asset.AssetStatus.ACTIVE
+            ).order_by("asset_tag")
         )
 
         self.fields["asset"].empty_label = (

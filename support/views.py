@@ -500,7 +500,9 @@ def create_request(request):
         form = SupportRequestForm()
 
     assets_by_location = defaultdict(list)
-    for asset in Asset.objects.order_by("asset_tag"):
+    for asset in Asset.objects.filter(
+        asset_status=Asset.AssetStatus.ACTIVE
+    ).order_by("asset_tag"):
         if asset.location_id:
             assets_by_location[str(asset.location_id)].append(
                 {

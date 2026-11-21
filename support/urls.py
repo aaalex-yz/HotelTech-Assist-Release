@@ -32,9 +32,9 @@ urlpatterns = [
         name="assign_technician",
     ),
     path(
-    "<int:pk>/priority/",
-    views.update_request_priority,
-    name="update_priority",
+        "<int:pk>/priority/",
+        views.update_request_priority,
+        name="update_priority",
     ),
     path(
         "<int:pk>/status/",

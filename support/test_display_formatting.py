@@ -151,3 +151,33 @@ class DisplayAndFormFilteringTests(TestCase):
             "<em>Reason:</em> Identity verified at front desk.",
             html=True,
         )
+
+    # DISP05: Backend rejects inactive assets submitted directly
+    def test_create_request_rejects_inactive_asset_submitted_directly(self):
+        inactive_asset = Asset.objects.create(
+            asset_tag="QA-LAP-INACTIVE",
+            category=self.category,
+            location=self.front_desk,
+            asset_status=Asset.AssetStatus.INACTIVE,
+        )
+
+        self.client.force_login(self.staff_user)
+
+        response = self.client.post(
+            reverse("support:create_request"),
+            {
+                "location": self.front_desk.pk,
+                "asset": inactive_asset.pk,
+                "priority": "HIGH",
+                "description": "Testing direct submission of an inactive asset.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("asset", response.context["form"].errors)
+
+        self.assertFalse(
+            SupportRequest.objects.filter(
+                reporter=self.staff_user
+            ).exists()
+        )
