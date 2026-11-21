@@ -61,4 +61,52 @@
 
 </div>
 
+{{ assets_by_location|json_script:"assets-by-location-data" }}
+
+<script nonce="{{ csp_nonce }}">
+    (function () {
+        const dataEl = document.getElementById("assets-by-location-data");
+        const locationSelect = document.getElementById("id_location");
+        const assetSelect = document.getElementById("id_asset");
+
+        if (!dataEl || !locationSelect || !assetSelect) {
+            return;
+        }
+
+        const assetsByLocation = JSON.parse(dataEl.textContent);
+        const placeholderText =
+            assetSelect.options.length > 0 && assetSelect.options[0].value === ""
+                ? assetSelect.options[0].textContent
+                : "- Select asset (optional) -";
+
+        function filterAssets() {
+            const selectedLocation = locationSelect.value;
+            const previouslySelectedAsset = assetSelect.value;
+            const matchingAssets = selectedLocation
+                ? (assetsByLocation[selectedLocation] || [])
+                : [];
+
+            assetSelect.innerHTML = "";
+
+            const emptyOption = document.createElement("option");
+            emptyOption.value = "";
+            emptyOption.textContent = placeholderText;
+            assetSelect.appendChild(emptyOption);
+
+            matchingAssets.forEach(function (asset) {
+                const option = document.createElement("option");
+                option.value = asset.id;
+                option.textContent = asset.label;
+                if (asset.id === previouslySelectedAsset) {
+                    option.selected = true;
+                }
+                assetSelect.appendChild(option);
+            });
+        }
+
+        locationSelect.addEventListener("change", filterAssets);
+        filterAssets();
+    })();
+</script>
+
 {% endblock %}

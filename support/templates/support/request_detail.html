@@ -1,5 +1,7 @@
 {% extends "support/base.html" %}
 
+{% load support_extras %}
+
 {% block title %}Request #{{ support_request.pk }} | HotelTech Assist{% endblock %}
 
 {% block content %}
@@ -52,6 +54,15 @@
         </a>
     {% endif %}
 
+    {% if support_request.status != "CLOSED" %}
+        {% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+            <a class="button"
+               href="{% url 'support:update_priority' support_request.pk %}">
+                Update Priority
+            </a>
+        {% endif %}
+    {% endif %}
+
     {% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
         <a class="button"
            href="{% url 'support:update_status' support_request.pk %}">
@@ -67,7 +78,7 @@
     {% for activity in activities %}
         <div>
             <strong>{{ activity.activity_type }}</strong>
-            <p>{{ activity.details|linebreaksbr }}</p>
+            {{ activity.details|format_activity_bullets }}
             <p class="muted">
                 {{ activity.user.username }} |
                 {{ activity.recorded_at|date:"d M Y, H:i" }}

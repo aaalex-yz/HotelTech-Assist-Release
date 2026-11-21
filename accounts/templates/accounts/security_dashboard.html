@@ -1,5 +1,7 @@
 {% extends "support/base.html" %}
 
+{% load support_extras %}
+
 {% block title %}Account Security | HotelTech Assist{% endblock %}
 
 {% block content %}
@@ -642,7 +644,7 @@
                             </td>
 
                             <td class="audit-details">
-                                {{ event.details|truncatechars:120 }}
+                                {{ event.details|format_table_details:120 }}
                             </td>
                         </tr>
                     {% endfor %}

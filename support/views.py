@@ -1,3 +1,4 @@
+from collections import defaultdict
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -23,6 +24,7 @@ from inventory.models import Asset
 from .forms import (
     ActivityForm,
     AssignTechnicianForm,
+    PriorityUpdateForm,
     StatusUpdateForm,
     SupportRequestForm,
 )
@@ -497,10 +499,23 @@ def create_request(request):
     else:
         form = SupportRequestForm()
 
+    assets_by_location = defaultdict(list)
+    for asset in Asset.objects.order_by("asset_tag"):
+        if asset.location_id:
+            assets_by_location[str(asset.location_id)].append(
+                {
+                    "id": str(asset.pk),
+                    "label": str(asset),
+                }
+            )
+
     return render(
         request,
         "support/request_form.html",
-        {"form": form},
+        {
+            "form": form,
+            "assets_by_location": dict(assets_by_location),
+        },
     )
 
 
@@ -586,6 +601,137 @@ def assign_technician(request, pk):
     return render(
         request,
         "support/assign_technician.html",
+        {
+            "form": form,
+            "support_request": support_request,
+        },
+    )
+
+
+@login_required
+def update_request_priority(request, pk):
+    support_request = get_object_or_404(
+        visible_requests(request.user),
+        pk=pk,
+    )
+
+    if not user_has_role(
+        request.user,
+        Roles.TECHNICIAN,
+        Roles.MANAGER,
+        Roles.ADMINISTRATOR,
+    ):
+        raise PermissionDenied(
+            "You cannot update this request's priority."
+        )
+
+    if support_request.status == SupportRequest.Status.CLOSED:
+        messages.error(
+            request,
+            "Priority cannot be changed for a closed request.",
+        )
+
+        return redirect(
+            "support:request_detail",
+            pk=pk,
+        )
+
+    if request.method == "POST":
+        form = PriorityUpdateForm(request.POST)
+
+        if form.is_valid():
+            new_priority = form.cleaned_data["priority"]
+            details = form.cleaned_data["details"]
+
+            with transaction.atomic():
+                locked_request = (
+                    SupportRequest.objects
+                    .select_for_update()
+                    .get(pk=pk)
+                )
+
+                # Recheck technician assignment in case it changed
+                # after the request was initially retrieved.
+                if (
+                    user_has_role(request.user, Roles.TECHNICIAN)
+                    and locked_request.assigned_to_id != request.user.pk
+                ):
+                    raise PermissionDenied(
+                        "This request is no longer assigned to you."
+                    )
+
+                # Recheck the latest request status.
+                if locked_request.status == SupportRequest.Status.CLOSED:
+                    messages.error(
+                        request,
+                        "Priority cannot be changed for a closed request.",
+                    )
+
+                    return redirect(
+                        "support:request_detail",
+                        pk=pk,
+                    )
+
+                previous_priority = locked_request.priority
+
+                # Avoid creating unnecessary activity records.
+                if new_priority == previous_priority:
+                    messages.info(
+                        request,
+                        "The selected priority is already assigned.",
+                    )
+
+                    return redirect(
+                        "support:request_detail",
+                        pk=pk,
+                    )
+
+                previous_priority_display = (
+                    locked_request.get_priority_display()
+                )
+
+                locked_request.priority = new_priority
+
+                new_priority_display = (
+                    locked_request.get_priority_display()
+                )
+
+                locked_request.save(
+                    update_fields=["priority"]
+                )
+
+                RequestActivity.objects.create(
+                    request=locked_request,
+                    user=request.user,
+                    activity_type="PRIORITY_UPDATED",
+                    details=(
+                        f"Priority changed from "
+                        f"{previous_priority_display} "
+                        f"to {new_priority_display}. "
+                        f"Reason: {details}"
+                    ),
+                )
+
+            messages.success(
+                request,
+                "Request priority updated successfully.",
+            )
+
+            return redirect(
+                "support:request_detail",
+                pk=pk,
+            )
+
+    else:
+        form = PriorityUpdateForm(
+            initial={
+                "priority": support_request.priority,
+            }
+        )
+
+    return render(
+        request,
+        "support/update_priority.html",
         {
             "form": form,
             "support_request": support_request,

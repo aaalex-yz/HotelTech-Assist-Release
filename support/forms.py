@@ -98,6 +98,19 @@ class AssignTechnicianForm(forms.Form):
         )
 
 
+class PriorityUpdateForm(forms.Form):
+
+    priority = forms.ChoiceField(
+        choices=SupportRequest.Priority.choices,
+        label="New priority",
+    )
+
+    details = forms.CharField(
+        label="Reason for priority change",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+
 class StatusUpdateForm(forms.Form):
 
     status = forms.ChoiceField(

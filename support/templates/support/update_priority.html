@@ -1,0 +1,43 @@
+
+{% extends "support/base.html" %}
+
+{% block title %}Update Priority | HotelTech Assist{% endblock %}
+
+{% block content %}
+
+<div class="card">
+
+    <h2>Update Request Priority</h2>
+
+    <p>
+        <strong>Request:</strong> #{{ support_request.pk }}
+    </p>
+
+    <p>
+        <strong>Current priority:</strong>
+        {{ support_request.get_priority_display }}
+    </p>
+
+    <p class="muted">
+        Select the new priority and provide an explanation
+        for the change.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Update Priority
+        </button>
+
+        <a class="button secondary"
+           href="{% url 'support:request_detail' support_request.pk %}">
+            Cancel
+        </a>
+    </form>
+
+</div>
+
+{% endblock %}

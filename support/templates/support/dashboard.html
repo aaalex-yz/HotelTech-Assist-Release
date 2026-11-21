@@ -1,5 +1,7 @@
 {% extends "support/base.html" %}
 
+{% load support_extras %}
+
 {% block title %}Management Dashboard | HotelTech Assist{% endblock %}
 
 {% block content %}
@@ -975,7 +977,7 @@
 
                             <td>{{ activity.activity_type }}</td>
                             <td>{{ activity.user.username }}</td>
-                            <td>{{ activity.details|truncatewords:12 }}</td>
+                            <td>{{ activity.details|format_table_details:75 }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

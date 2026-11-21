@@ -1,4 +1,3 @@
-
 from django.test import TestCase, RequestFactory
 from django.http import HttpResponse
 from django.core.exceptions import PermissionDenied
@@ -65,16 +64,19 @@ class RolePermissionTests(TestCase):
             role=role,
         )
 
+    # RBAC01: User has assigned role
     def test_user_has_correct_role(self):
         self.assertTrue(
             user_has_role(self.staff, Roles.STAFF)
         )
 
+    # RBAC02: User cannot claim another role
     def test_user_cannot_claim_another_role(self):
         self.assertFalse(
             user_has_role(self.staff, Roles.MANAGER)
         )
 
+    # RBAC03: User without assigned role is denied
     def test_user_without_role_is_denied(self):
         user = self.create_user(
             "norole",
@@ -86,11 +88,13 @@ class RolePermissionTests(TestCase):
             user_has_role(user, Roles.STAFF)
         )
 
+    # RBAC04: Anonymous user is denied role check
     def test_anonymous_user_is_denied(self):
         self.assertFalse(
             user_has_role(AnonymousUser(), Roles.ADMINISTRATOR)
         )
 
+    # RBAC05: Manager can access manager-restricted view
     def test_manager_can_access_restricted_view(self):
         @role_required(Roles.MANAGER, Roles.ADMINISTRATOR)
         def restricted_view(request):
@@ -103,6 +107,7 @@ class RolePermissionTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    # RBAC06: Staff cannot access manager-restricted view
     def test_staff_cannot_access_manager_view(self):
         @role_required(Roles.MANAGER, Roles.ADMINISTRATOR)
         def restricted_view(request):
@@ -114,6 +119,7 @@ class RolePermissionTests(TestCase):
         with self.assertRaises(PermissionDenied):
             restricted_view(request)
 
+    # RBAC07: Technician can access technician-restricted view
     def test_technician_can_access_technician_view(self):
         @role_required(Roles.TECHNICIAN, Roles.MANAGER)
         def restricted_view(request):

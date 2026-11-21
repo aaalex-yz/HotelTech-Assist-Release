@@ -639,3 +639,429 @@ class SupportWorkflowTests(TestCase):
                 SupportRequest.Priority.LOW,
             ],
         )
+
+    # TC17: Manager can update request priority.
+
+    def test_manager_can_update_request_priority(self):
+        support_request = self.create_request()
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.CRITICAL,
+                "details": "The issue affects critical hotel operations.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.CRITICAL,
+        )
+
+        activity = support_request.activities.get(
+            activity_type="PRIORITY_UPDATED"
+        )
+
+        self.assertEqual(activity.user, self.manager)
+        self.assertEqual(
+            activity.details,
+            "Priority changed from High to Critical. "
+            "Reason: The issue affects critical hotel operations.",
+        )
+
+    # TC18: Administrator can update request priority.
+
+    def test_administrator_can_update_request_priority(self):
+        support_request = self.create_request()
+
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.LOW,
+                "details": "The issue has been reassessed as low impact.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.LOW,
+        )
+
+        self.assertTrue(
+            support_request.activities.filter(
+                activity_type="PRIORITY_UPDATED",
+                user=self.admin,
+            ).exists()
+        )
+
+    # TC19: Assigned Technician can update request priority.
+
+    def test_assigned_technician_can_update_request_priority(self):
+        support_request = self.create_request(
+            assigned_to=self.technician
+        )
+
+        self.client.force_login(self.technician)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.CRITICAL,
+                "details": "Investigation identified a critical operational impact.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.CRITICAL,
+        )
+
+        self.assertTrue(
+            support_request.activities.filter(
+                activity_type="PRIORITY_UPDATED",
+                user=self.technician,
+            ).exists()
+        )
+
+    # TC20: Technician cannot update another technician's request.
+
+    def test_technician_cannot_update_another_technicians_priority(self):
+        support_request = self.create_request(
+            assigned_to=self.other_technician
+        )
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.technician)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.CRITICAL,
+                "details": "Unauthorised priority change.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.HIGH,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+    # TC21: Technician cannot update an unassigned request.
+
+    def test_technician_cannot_update_unassigned_request_priority(self):
+        support_request = self.create_request(
+            assigned_to=None
+        )
+
+        self.client.force_login(self.technician)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.CRITICAL,
+                "details": "Unauthorised priority change.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.HIGH,
+        )
+
+    # TC22: Staff cannot change priority after submission.
+
+    def test_staff_cannot_update_request_priority(self):
+        support_request = self.create_request()
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.staff)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.CRITICAL,
+                "details": "Unauthorised staff priority change.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.HIGH,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+    # TC23: Closed requests cannot have their priority changed.
+
+    def test_closed_request_priority_cannot_be_changed(self):
+        support_request = self.create_request(
+            status=SupportRequest.Status.CLOSED
+        )
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.CRITICAL,
+                "details": "Attempted change to a closed request.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.HIGH,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+    # TC24: Invalid priority values are rejected.
+
+    def test_invalid_priority_value_is_rejected(self):
+        support_request = self.create_request()
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": "URGENT",
+                "details": "Testing an invalid priority value.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn(
+            "priority",
+            response.context["form"].errors,
+        )
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.HIGH,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+    # TC25: Priority changes require an explanatory reason.
+
+    def test_empty_priority_update_reason_is_rejected(self):
+        support_request = self.create_request()
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.CRITICAL,
+                "details": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn(
+            "details",
+            response.context["form"].errors,
+        )
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.HIGH,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+    # TC26: Selecting the existing priority does not create duplicate activity.
+
+    def test_unchanged_priority_does_not_create_activity(self):
+        support_request = self.create_request()
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "support:update_priority",
+                args=[support_request.pk],
+            ),
+            {
+                "priority": SupportRequest.Priority.HIGH,
+                "details": "No actual priority change.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.priority,
+            SupportRequest.Priority.HIGH,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+    # TC27: Update Priority action respects role and request status.
+
+    def test_update_priority_action_respects_permissions(self):
+        support_request = self.create_request(
+            assigned_to=self.technician
+        )
+
+        detail_url = reverse(
+            "support:request_detail",
+            args=[support_request.pk],
+        )
+
+        # Staff can view their own request but cannot change priority.
+        self.client.force_login(self.staff)
+
+        staff_response = self.client.get(detail_url)
+
+        self.assertEqual(staff_response.status_code, 200)
+
+        self.assertNotContains(
+            staff_response,
+            "Update Priority",
+        )
+
+        # Assigned Technician can change priority.
+        self.client.force_login(self.technician)
+
+        technician_response = self.client.get(detail_url)
+
+        self.assertEqual(technician_response.status_code, 200)
+
+        self.assertContains(
+            technician_response,
+            "Update Priority",
+        )
+
+        # Manager can change priority.
+        self.client.force_login(self.manager)
+
+        manager_response = self.client.get(detail_url)
+
+        self.assertContains(
+            manager_response,
+            "Update Priority",
+        )
+
+        # Administrator can change priority.
+        self.client.force_login(self.admin)
+
+        admin_response = self.client.get(detail_url)
+
+        self.assertContains(
+            admin_response,
+            "Update Priority",
+        )
+
+        # Closed requests must not display the action.
+        support_request.status = SupportRequest.Status.CLOSED
+        support_request.save(update_fields=["status"])
+
+        self.client.force_login(self.manager)
+
+        closed_response = self.client.get(detail_url)
+
+        self.assertEqual(closed_response.status_code, 200)
+
+        self.assertNotContains(
+            closed_response,
+            "Update Priority",
+        )
