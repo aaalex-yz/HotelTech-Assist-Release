@@ -1,0 +1,88 @@
+/* -----------------------------------------
+   Shared third-party asset attribution
+----------------------------------------- */
+
+.asset-attribution {
+    display: block;
+    margin: 14px auto 0;
+    padding-top: 12px;
+
+    border-top: 1px solid #D5CCC6;
+
+    color: #514741;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.65;
+    text-align: center;
+}
+
+.asset-attribution-line {
+    margin: 0;
+}
+
+.asset-attribution-line + .asset-attribution-line {
+    margin-top: 3px;
+}
+
+.asset-attribution a {
+    color: #5C3328;
+    font-weight: 650;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+}
+
+.asset-attribution a:hover {
+    color: #42231C;
+}
+
+.asset-attribution a:focus-visible {
+    outline: 3px solid #5C3328;
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+
+/* -----------------------------------------
+   Login page: attribution outside the card
+----------------------------------------- */
+
+.login-page-attribution {
+    width: min(1120px, 100%);
+    margin: 14px auto 0;
+}
+
+.login-page-attribution .asset-attribution {
+    border-top-color: rgba(255, 255, 255, 0.28);
+    color: #F5F1EE;
+}
+
+.login-page-attribution .asset-attribution a {
+    color: #FCE774;
+}
+
+.login-page-attribution .asset-attribution a:hover {
+    color: #FFFFFF;
+}
+
+.login-page-attribution .asset-attribution a:focus-visible {
+    outline-color: #FCE774;
+}
+
+
+/* -----------------------------------------
+   Responsive layout
+----------------------------------------- */
+
+@media (max-width: 850px) {
+    .login-page-attribution {
+        width: min(520px, 100%);
+    }
+}
+
+@media (max-width: 480px) {
+    .asset-attribution {
+        font-size: 12.5px;
+        line-height: 1.6;
+    }
+}

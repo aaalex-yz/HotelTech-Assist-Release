@@ -23,6 +23,10 @@
           href="{% static 'support/images/favicons/favicon-16x16.png' %}">
     <link rel="apple-touch-icon"
           href="{% static 'support/images/favicons/apple-touch-icon.png' %}">
+    <link
+        rel="stylesheet"
+        href="{% static 'support/css/asset-attribution.css' %}"
+    >
 
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -1342,6 +1346,8 @@
 
 <footer>
     HotelTech Assist | Internal Technology Support Prototype
+    <br>
+    {% include "support/_asset_attribution.html" %}
 </footer>
 
 </body>

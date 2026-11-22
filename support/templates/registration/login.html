@@ -13,6 +13,10 @@
         type="image/x-icon"
         href="{% static 'support/images/favicons/favicon.ico' %}"
     >
+    <link
+    rel="stylesheet"
+    href="{% static 'support/css/asset-attribution.css' %}"
+    >
 
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -36,6 +40,7 @@
             margin: 0;
             padding: 40px 24px;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             overflow-x: hidden;
@@ -236,8 +241,8 @@
 
         .login-footer {
             margin-top: 48px;
-            color: #99918c;
-            font-size: 12px;
+            color: #5F534D;
+            font-size: 13px;
             line-height: 1.5;
         }
 
@@ -433,7 +438,7 @@
             </form>
 
             <footer class="login-footer">
-                HotelTech Assist · Internal hotel support platform
+                HotelTech Assist · Internal Technology Support Prototype
             </footer>
         </section>
 
@@ -454,6 +459,10 @@
             </div>
         </aside>
     </main>
+
+    <footer class="login-page-attribution">
+        {% include "support/_asset_attribution.html" %}
+    </footer>
 
     <script nonce="{{ csp_nonce }}">
         document.addEventListener("DOMContentLoaded", function () {

@@ -13,6 +13,10 @@
         type="image/x-icon"
         href="{% static 'support/images/favicons/favicon.ico' %}"
     >
+    <link
+    rel="stylesheet"
+    href="{% static 'support/css/asset-attribution.css' %}"
+    >
 
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -229,8 +233,8 @@
             margin-top: auto;
             padding-top: 48px;
 
-            color: #99918C;
-            font-size: 11px;
+            color: #5F534D;
+            font-size: 12px;
         }
 
         .error-illustration {
@@ -385,6 +389,8 @@
 
         <footer class="error-footer">
             HotelTech Assist | Internal Technology Support
+            <br>
+            {% include "support/_asset_attribution.html" %}
         </footer>
 
     </section>
