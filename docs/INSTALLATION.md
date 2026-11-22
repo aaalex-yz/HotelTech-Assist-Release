@@ -250,10 +250,16 @@ Press `Ctrl+C` in the PowerShell window to stop the server.
 
 ## 12. Run automated tests and project checks
 
-The project uses pytest, pytest-django and pytest-xdist. Run the full test suite from the project root:
+The project uses pytest, pytest-django and pytest-xdist. Run the full test suite in parallel from the project root (automatically scaled to available CPU cores):
 
 ```powershell
-python -m pytest -q -n 12 --dist load --reuse-db
+python -m pytest -q -n auto --dist load --reuse-db
+```
+
+If running on a machine with limited memory or PostgreSQL connection limits, use the single-process fallback:
+
+```powershell
+python -m pytest -q
 ```
 
 The configured PostgreSQL role needs permission to create test databases. The first run creates the test databases; `--reuse-db` reuses them on subsequent runs where possible.
