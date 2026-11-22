@@ -1,7 +1,12 @@
-from django.test import TestCase, RequestFactory
-from django.http import HttpResponse
-from django.core.exceptions import PermissionDenied
+from io import StringIO
+import os
+from unittest.mock import patch
+
 from django.contrib.auth.models import AnonymousUser
+from django.core.exceptions import PermissionDenied
+from django.core.management import call_command
+from django.http import HttpResponse
+from django.test import RequestFactory, TestCase
 
 from accounts.models import Role, User
 from accounts.permissions import (
@@ -131,3 +136,41 @@ class RolePermissionTests(TestCase):
         response = restricted_view(request)
 
         self.assertEqual(response.status_code, 200)
+
+
+class SuperuserCreationTests(TestCase):
+
+    # SU01: createsuperuser accepts and saves the required work email.
+    def test_createsuperuser_accepts_required_work_email(self):
+        password = "StrongPassword123!"
+        output = StringIO()
+
+        with patch.dict(
+            os.environ,
+            {"DJANGO_SUPERUSER_PASSWORD": password},
+        ):
+            call_command(
+                "createsuperuser",
+                username="setup_admin",
+                email="setup_admin@hoteltechassist.com.au",
+                work_email="setup_admin.work@hoteltechassist.com.au",
+                interactive=False,
+                verbosity=0,
+                stdout=output,
+            )
+
+        user = User.objects.get(username="setup_admin")
+
+        self.assertEqual(
+            user.email,
+            "setup_admin@hoteltechassist.com.au",
+        )
+
+        self.assertEqual(
+            user.work_email,
+            "setup_admin.work@hoteltechassist.com.au",
+        )
+
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.check_password(password))
