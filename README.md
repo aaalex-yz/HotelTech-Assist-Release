@@ -153,6 +153,11 @@ python manage.py runserver --insecure
 - [Developer Installation Guide](docs/INSTALLATION.md) — prerequisites, environment configuration, database setup and local execution.
 - [User Guide](docs/USER_GUIDE.md) — application workflows and permissions for Staff, Technicians, Managers and Administrators.
 - [Database Entity-Relationship Diagram](docs/ERD.md) — as-built database structure, including application entities, primary and foreign keys, relationships, constraints and Django authentication integration.
+- [Application Architecture](docs/ARCHITECTURE.md) — as-built system components, request flow, middleware, application responsibilities, security controls and database integration.
+- [Use-Case Diagram](docs/USE_CASES.md) — system actors and their supported interactions across Staff, Technicians, Managers and Administrators.
+- [Requirements-to-Test Traceability Matrix](docs/TRACEABILITY_MATRIX.md) — mapping between project requirements, implementation areas and verification tests.
+- [Acceptance Testing and Accessibility Review](docs/ACCEPTANCE_AND_ACCESSIBILITY.md) — acceptance-test outcomes, evidence and manual accessibility review findings.
+- [Demonstration Workflow](docs/DEMONSTRATION_WORKFLOW.md) — final demonstration sequence, role-specific scenarios and key application workflows.
 
 ## Testing
 
