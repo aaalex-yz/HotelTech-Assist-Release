@@ -152,6 +152,7 @@ python manage.py runserver --insecure
 
 - [Developer Installation Guide](docs/INSTALLATION.md) — prerequisites, environment configuration, database setup and local execution.
 - [User Guide](docs/USER_GUIDE.md) — application workflows and permissions for Staff, Technicians, Managers and Administrators.
+- [Database Entity-Relationship Diagram](docs/ERD.md) — as-built database structure, including application entities, primary and foreign keys, relationships, constraints and Django authentication integration.
 
 ## Testing
 
