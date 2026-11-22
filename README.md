@@ -31,6 +31,7 @@
 - [Technology stack](#technology-stack)
 - [Application structure](#application-structure)
 - [Getting started](#getting-started)
+- [Documentation](#documentation)
 - [Testing](#testing)
 - [Security overview](#security-overview)
 - [Scope and limitations](#scope-and-limitations)
@@ -146,6 +147,11 @@ python manage.py runserver --insecure
 ```
 
 `DEBUG` is disabled in the project settings. The `--insecure` option is used here to serve static files with Django's development server; it does not make the development server suitable for production.
+
+## Documentation
+
+- [Developer Installation Guide](docs/INSTALLATION.md) — prerequisites, environment configuration, database setup and local execution.
+- [User Guide](docs/USER_GUIDE.md) — application workflows and permissions for Staff, Technicians, Managers and Administrators.
 
 ## Testing
 
