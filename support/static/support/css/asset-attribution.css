@@ -44,7 +44,7 @@
 
 
 /* -----------------------------------------
-   Login page: attribution outside the card
+   Attribution placement on dark backgrounds
 ----------------------------------------- */
 
 .login-page-attribution {
@@ -52,20 +52,43 @@
     margin: 14px auto 0;
 }
 
-.login-page-attribution .asset-attribution {
+.site-footer-attribution {
+    width: 100%;
+    margin: 14px auto 0;
+}
+
+.error-page-attribution {
+    width: min(1080px, 100%);
+    margin: 14px auto 0;
+}
+
+
+/* -----------------------------------------
+   Shared light-on-dark attribution styling
+----------------------------------------- */
+
+.login-page-attribution .asset-attribution,
+.site-footer-attribution .asset-attribution,
+.error-page-attribution .asset-attribution {
     border-top-color: rgba(255, 255, 255, 0.28);
     color: #F5F1EE;
 }
 
-.login-page-attribution .asset-attribution a {
+.login-page-attribution .asset-attribution a,
+.site-footer-attribution .asset-attribution a,
+.error-page-attribution .asset-attribution a {
     color: #FCE774;
 }
 
-.login-page-attribution .asset-attribution a:hover {
+.login-page-attribution .asset-attribution a:hover,
+.site-footer-attribution .asset-attribution a:hover,
+.error-page-attribution .asset-attribution a:hover {
     color: #FFFFFF;
 }
 
-.login-page-attribution .asset-attribution a:focus-visible {
+.login-page-attribution .asset-attribution a:focus-visible,
+.site-footer-attribution .asset-attribution a:focus-visible,
+.error-page-attribution .asset-attribution a:focus-visible {
     outline-color: #FCE774;
 }
 

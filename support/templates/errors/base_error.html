@@ -37,6 +37,7 @@
 
         body {
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             position: relative;
@@ -388,9 +389,7 @@
         </div>
 
         <footer class="error-footer">
-            HotelTech Assist | Internal Technology Support
-            <br>
-            {% include "support/_asset_attribution.html" %}
+            HotelTech Assist | Internal Technology Support Prototype
         </footer>
 
     </section>
@@ -400,6 +399,10 @@
     </aside>
 
 </main>
+
+<footer class="error-page-attribution">
+    {% include "support/_asset_attribution.html" %}
+</footer>
 
 </body>
 </html>

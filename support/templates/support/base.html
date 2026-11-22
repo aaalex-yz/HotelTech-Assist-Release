@@ -946,9 +946,14 @@
            Footer
         ----------------------------------------- */
 
-        footer {
+
+        .site-footer-shell {
             width: min(1380px, calc(100% - 48px));
             margin: 0 auto 24px;
+        }
+
+        .site-footer-card {
+            margin: 0;
             padding: 22px 20px;
 
             background: var(--surface);
@@ -960,6 +965,7 @@
             font-size: 12px;
             text-align: center;
         }
+
 
         /* -----------------------------------------
            Responsive layout
@@ -1034,7 +1040,7 @@
             .site-header,
             .session-bar,
             main,
-            footer {
+            .site-footer-shell {
                 width: calc(100% - 24px);
             }
 
@@ -1093,7 +1099,7 @@
                 padding: 20px 0 32px;
             }
 
-            footer {
+            .site-footer-shell {
                 margin-bottom: 12px;
             }
 
@@ -1344,11 +1350,17 @@
 
 </main>
 
-<footer>
-    HotelTech Assist | Internal Technology Support Prototype
-    <br>
-    {% include "support/_asset_attribution.html" %}
-</footer>
+<div class="site-footer-shell">
+
+    <footer class="site-footer-card">
+        HotelTech Assist | Internal Technology Support Prototype
+    </footer>
+
+    <div class="site-footer-attribution">
+        {% include "support/_asset_attribution.html" %}
+    </div>
+
+</div>
 
 </body>
 </html>
