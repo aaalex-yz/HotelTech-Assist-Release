@@ -1,4 +1,3 @@
-
 {% extends "support/base.html" %}
 
 {% block title %}Update Priority | HotelTech Assist{% endblock %}
@@ -7,7 +6,13 @@
 
 <div class="card">
 
-    <h2>Update Request Priority</h2>
+    <h2 class="section-heading">
+        <svg class="section-heading-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 22V4"></path>
+            <path d="M4 4c5-3 9 3 16 0v11c-7 3-11-3-16 0"></path>
+        </svg>
+        Update Request Priority
+    </h2>
 
     <p>
         <strong>Request:</strong> #{{ support_request.pk }}
