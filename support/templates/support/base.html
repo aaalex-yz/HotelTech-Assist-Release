@@ -61,6 +61,8 @@
             --radius-small: 7px;
             --radius-medium: 10px;
             --radius-large: 14px;
+
+            --layout-gap: 12px;
         }
 
         *,
@@ -298,7 +300,7 @@
             gap: 14px;
 
             width: min(1380px, calc(100% - 48px));
-            margin: 12px auto 0;
+            margin: var(--layout-gap) auto 0;
             padding: 14px 24px;
 
             background: var(--surface);
@@ -386,7 +388,11 @@
             max-width: none;
 
             margin: 0 auto;
-            padding: 32px 0 46px;
+            padding: var(--layout-gap) 0;
+        }
+
+        main > :last-child {
+            margin-bottom: 0;
         }
 
         h1,
@@ -459,7 +465,7 @@
         ----------------------------------------- */
 
         .card {
-            margin-bottom: 22px;
+            margin-bottom: var(--layout-gap);
             padding: 25px;
 
             background: var(--surface);
@@ -981,7 +987,7 @@
 
         .site-footer-shell {
             width: min(1380px, calc(100% - 48px));
-            margin: 0 auto 24px;
+            margin: 0 auto var(--layout-gap);
         }
 
         .site-footer-card {
@@ -1041,7 +1047,7 @@
             }
 
             main {
-                padding: 27px 0 38px;
+                padding: var(--layout-gap) 0;
             }
 
             .card {
@@ -1081,7 +1087,7 @@
             }
 
             .session-bar {
-                margin-top: 8px;
+                margin-top: var(--layout-gap);
             }
 
             .brand-bar {
@@ -1128,11 +1134,11 @@
             }
 
             main {
-                padding: 20px 0 32px;
+                padding: var(--layout-gap) 0;
             }
 
             .site-footer-shell {
-                margin-bottom: 12px;
+                margin-bottom: var(--layout-gap);
             }
 
             .card {

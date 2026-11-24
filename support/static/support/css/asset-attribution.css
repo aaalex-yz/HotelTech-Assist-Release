@@ -54,7 +54,11 @@
 
 .site-footer-attribution {
     width: 100%;
-    margin: 14px auto 0;
+    margin: 12px auto 0;
+}
+
+.site-footer-attribution .asset-attribution {
+    margin-top: 0;
 }
 
 .error-page-attribution {
