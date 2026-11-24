@@ -696,3 +696,125 @@ class ManagementDashboardTests(TestCase):
             response.context["recent_activity_sorting"]["sort_by"],
             "activity",
         )
+
+    # DT07: Recent Support Requests displays and sorts reporters correctly.
+
+    def test_dashboard_recent_requests_display_and_sort_reporters(self):
+
+        self.create_request(
+            description="Reporter test: manager submission.",
+            reporter=self.manager,
+            assigned_to=None,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        self.create_request(
+            description="Reporter test: administrator submission.",
+            reporter=self.admin,
+            assigned_to=None,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        self.create_request(
+            description="Reporter test: staff submission.",
+            reporter=self.staff,
+            assigned_to=None,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        url = reverse("support:management_dashboard")
+
+        # Both roles must see You for their own submission.
+        for user, other_user in (
+            (self.manager, self.admin),
+            (self.admin, self.manager),
+        ):
+            self.client.force_login(user)
+
+            response = self.client.get(url)
+
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "Reporter")
+            self.assertContains(response, "You")
+
+            self.assertContains(
+                response,
+                self.staff.username,
+            )
+
+            self.assertContains(
+                response,
+                other_user.username,
+            )
+
+            # Ascending reporter order.
+            ascending_response = self.client.get(
+                url,
+                {
+                    "rr_sort": "reporter",
+                    "rr_direction": "asc",
+                },
+            )
+
+            self.assertEqual(
+                ascending_response.status_code,
+                200,
+            )
+
+            ascending_reporters = [
+                item.reporter.username
+                for item in ascending_response.context["recent_requests"]
+            ]
+
+            self.assertEqual(
+                ascending_reporters,
+                [
+                    "dashboard_admin",
+                    "dashboard_manager",
+                    "dashboard_staff",
+                ],
+            )
+
+            self.assertEqual(
+                ascending_response.context[
+                    "recent_request_sorting"
+                ]["sort_by"],
+                "reporter",
+            )
+
+            # Descending reporter order.
+            descending_response = self.client.get(
+                url,
+                {
+                    "rr_sort": "reporter",
+                    "rr_direction": "desc",
+                },
+            )
+
+            self.assertEqual(
+                descending_response.status_code,
+                200,
+            )
+
+            descending_reporters = [
+                item.reporter.username
+                for item in descending_response.context["recent_requests"]
+            ]
+
+            self.assertEqual(
+                descending_reporters,
+                [
+                    "dashboard_staff",
+                    "dashboard_manager",
+                    "dashboard_admin",
+                ],
+            )

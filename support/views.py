@@ -293,6 +293,7 @@ def management_dashboard(request):
             "location",
             "asset",
             "assigned_to",
+            "reporter",
         )
     )
 
@@ -302,6 +303,7 @@ def management_dashboard(request):
         "priority": priority_order,
         "status": status_order,
         "technician": "assigned_to__username",
+        "reporter": "reporter__username",
     }
 
     recent_requests, recent_request_sorting = (
@@ -434,6 +436,7 @@ def request_list(request):
         "priority": priority_order,
         "status": status_order,
         "technician": "assigned_to__username",
+        "reporter": "reporter__username",
     }
 
     requests, sorting_context = apply_table_sorting(

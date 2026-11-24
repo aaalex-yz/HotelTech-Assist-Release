@@ -838,6 +838,18 @@
 
                         <th>
                             <a class="table-sort-link"
+                               href="{{ recent_request_sorting.sort_urls.reporter }}">
+                                Reporter
+                                <span class="sort-indicator">
+                                    {% if recent_request_sorting.sort_by == "reporter" %}
+                                        {% if recent_request_sorting.sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
+
+                        <th>
+                            <a class="table-sort-link"
                                href="{{ recent_request_sorting.sort_urls.technician }}">
                                 Assigned Technician
                                 <span class="sort-indicator">
@@ -873,6 +885,14 @@
 
                             <td>{{ item.get_priority_display }}</td>
                             <td>{{ item.get_status_display }}</td>
+
+                            <td>
+                                {% if item.reporter == request.user %}
+                                    You
+                                {% else %}
+                                    {{ item.reporter.username }}
+                                {% endif %}
+                            </td>
 
                             <td>
                                 {% if item.assigned_to %}

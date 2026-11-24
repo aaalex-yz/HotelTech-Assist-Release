@@ -1065,3 +1065,92 @@ class SupportWorkflowTests(TestCase):
             closed_response,
             "Update Priority",
         )
+
+    # TC28: Support Requests displays and sorts reporters correctly.
+
+    def test_support_requests_display_and_sort_reporters(self):
+        other_reporter = self.create_user(
+            "alpha_reporter",
+            "alpha.reporter@hoteltechassist.com.au",
+            self.staff_role,
+        )
+
+        self.create_request(reporter=other_reporter)
+        self.create_request(reporter=self.manager)
+        self.create_request(reporter=self.admin)
+
+        url = reverse("support:request_list")
+
+        # Managers and Administrators can view all three requests.
+        for user in (self.manager, self.admin):
+            self.client.force_login(user)
+
+            response = self.client.get(url)
+
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "Reporter")
+            self.assertContains(response, "You")
+
+            # The logged-in user's own request must be labelled You.
+            self.assertContains(
+                response,
+                other_reporter.username,
+            )
+
+            other_user = (
+                self.admin
+                if user == self.manager
+                else self.manager
+            )
+
+            self.assertContains(
+                response,
+                other_user.username,
+            )
+
+            # Ascending order uses reporter usernames.
+            ascending_response = self.client.get(
+                url,
+                {"sort": "reporter", "direction": "asc"},
+            )
+
+            self.assertEqual(
+                ascending_response.status_code,
+                200,
+            )
+
+            ascending_reporters = [
+                item.reporter.username
+                for item in ascending_response.context["requests"]
+            ]
+
+            self.assertEqual(
+                ascending_reporters,
+                ["admin", "alpha_reporter", "manager"],
+            )
+
+            self.assertEqual(
+                ascending_response.context["sort_by"],
+                "reporter",
+            )
+
+            # Descending order reverses the reporter usernames.
+            descending_response = self.client.get(
+                url,
+                {"sort": "reporter", "direction": "desc"},
+            )
+
+            self.assertEqual(
+                descending_response.status_code,
+                200,
+            )
+
+            descending_reporters = [
+                item.reporter.username
+                for item in descending_response.context["requests"]
+            ]
+
+            self.assertEqual(
+                descending_reporters,
+                ["manager", "alpha_reporter", "admin"],
+            )
