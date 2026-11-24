@@ -16,6 +16,14 @@
     .asset-detail-actions {
         margin-top: 20px;
     }
+
+    .support-request-history-table .support-request-summary-row td {
+        border-bottom: 0;
+    }
+
+    .support-request-history-table .support-request-description-row td {
+        border-bottom: 1px solid var(--border);
+    }
 </style>
 
 <div class="card">
@@ -103,7 +111,7 @@
 
     {% if related_requests %}
 
-        <table>
+        <table class="support-request-history-table">
             <thead>
                 <tr>
                     <th>
@@ -170,7 +178,7 @@
 
             <tbody>
                 {% for support_request in related_requests %}
-                    <tr>
+                    <tr class="support-request-summary-row">
                         <td>
                             <strong>
                                 <a href="{% url 'support:request_detail' support_request.pk %}">
@@ -207,7 +215,7 @@
                         </td>
                     </tr>
 
-                    <tr>
+                    <tr class="support-request-description-row">
                         <td colspan="5">
                             <span class="muted">Description:</span>
                             {{ support_request.description|truncatewords:20 }}

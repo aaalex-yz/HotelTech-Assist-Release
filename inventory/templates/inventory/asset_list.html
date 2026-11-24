@@ -1,10 +1,115 @@
 {% extends "support/base.html" %}
 
-{% block title %}Asset Register | HotelTech Assist{% endblock %}
+{% block title %}Assets Dashboard | HotelTech Assist{% endblock %}
 
 {% block content %}
 
 <style nonce="{{ csp_nonce }}">
+    .asset-overview {
+        margin-bottom: var(--layout-gap);
+        padding: 25px;
+
+        background: linear-gradient(
+            135deg,
+            #5C3328,
+            #42231C
+        );
+
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 14px;
+        box-shadow: 0 8px 24px rgba(36, 26, 23, 0.18);
+    }
+
+    .asset-dashboard-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: var(--layout-gap);
+    }
+
+    .asset-dashboard-heading h2 {
+        margin-bottom: 5px;
+        color: #FFFFFF;
+    }
+
+    .asset-dashboard-heading .muted {
+        color: #F0E5DE;
+        font-size: 14px;
+    }
+
+    .asset-metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+        gap: 14px;
+        margin-bottom: 0;
+    }
+
+    .asset-metric-card {
+        position: relative;
+        overflow: hidden;
+
+        min-height: 132px;
+        padding: 19px 20px;
+
+        border: 1px solid #E8DFD9;
+        border-top: 4px solid #FCE774;
+        border-radius: 10px;
+
+        background: linear-gradient(
+            155deg,
+            #FFFFFF,
+            #FFFCF4
+        );
+
+        box-shadow: 0 3px 10px rgba(36, 26, 23, 0.08);
+    }
+
+    .asset-metric-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 9px;
+    }
+
+    .asset-metric-label {
+        color: #766A63;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.035em;
+        text-transform: uppercase;
+    }
+
+    .asset-metric-icon {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #9C7A68;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+
+    .asset-metric-value {
+        display: block;
+        color: #5C3328;
+        font-size: 32px;
+        font-weight: 750;
+        letter-spacing: -1px;
+        line-height: 1.2;
+    }
+
+    .asset-metric-note {
+        display: block;
+        margin-top: 7px;
+        color: #887D76;
+        font-size: 12px;
+    }
+
     .asset-header {
         display: flex;
         justify-content: space-between;
@@ -26,7 +131,111 @@
         max-width: 100%;
         margin-top: 6px;
     }
+
+    @media (max-width: 600px) {
+        .asset-overview {
+            padding: 18px;
+        }
+
+        .asset-metric-card {
+            padding: 15px;
+        }
+
+        .asset-metric-value {
+            font-size: 24px;
+        }
+    }
 </style>
+
+<div class="asset-overview">
+
+    <div class="asset-dashboard-heading">
+        <div>
+            <h2>Assets Dashboard</h2>
+            <p class="muted">
+                Overview of registered hotel technology assets and
+                operational readiness.
+            </p>
+        </div>
+
+        {% if user.is_superuser %}
+            <a href="{% url 'inventory:asset_create' %}"
+               class="button secondary yellow-hover">
+                Register Asset
+            </a>
+        {% elif user.role %}
+            {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+                <a href="{% url 'inventory:asset_create' %}"
+                   class="button secondary yellow-hover">
+                    Register Asset
+                </a>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="asset-metric-grid">
+
+        <div class="asset-metric-card">
+            <div class="asset-metric-header">
+                <span class="asset-metric-label">Total Registered Assets</span>
+                <svg class="asset-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="14" rx="2"></rect>
+                    <path d="M8 21h8M12 17v4"></path>
+                </svg>
+            </div>
+            <span class="asset-metric-value">{{ total_registered_assets }}</span>
+            <span class="asset-metric-note">All registered assets</span>
+        </div>
+
+        <div class="asset-metric-card">
+            <div class="asset-metric-header">
+                <span class="asset-metric-label">Active</span>
+                <svg class="asset-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="m8 12 2.5 2.5L16 9"></path>
+                </svg>
+            </div>
+            <span class="asset-metric-value">{{ active_assets }}</span>
+            <span class="asset-metric-note">Operational assets</span>
+        </div>
+
+        <div class="asset-metric-card">
+            <div class="asset-metric-header">
+                <span class="asset-metric-label">Under Maintenance</span>
+                <svg class="asset-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                </svg>
+            </div>
+            <span class="asset-metric-value">{{ under_maintenance_assets }}</span>
+            <span class="asset-metric-note">Currently being serviced</span>
+        </div>
+
+        <div class="asset-metric-card">
+            <div class="asset-metric-header">
+                <span class="asset-metric-label">Inactive</span>
+                <svg class="asset-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <path d="M9 9l6 6M15 9l-6 6"></path>
+                </svg>
+            </div>
+            <span class="asset-metric-value">{{ inactive_assets }}</span>
+            <span class="asset-metric-note">Not currently operational</span>
+        </div>
+
+        <div class="asset-metric-card">
+            <div class="asset-metric-header">
+                <span class="asset-metric-label">Retired</span>
+                <svg class="asset-metric-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7h18v14H3z"></path>
+                    <path d="M1 3h22v4H1zM10 11h4"></path>
+                </svg>
+            </div>
+            <span class="asset-metric-value">{{ retired_assets }}</span>
+            <span class="asset-metric-note">Removed from service</span>
+        </div>
+
+    </div>
+</div>
 
 <div class="card" id="asset-results">
 
@@ -44,18 +253,6 @@
                 View and manage the hotel's registered technology assets.
             </p>
         </div>
-
-        {% if user.is_superuser %}
-            <a href="{% url 'inventory:asset_create' %}" class="button">
-                Register Asset
-            </a>
-        {% elif user.role %}
-            {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
-                <a href="{% url 'inventory:asset_create' %}" class="button">
-                    Register Asset
-                </a>
-            {% endif %}
-        {% endif %}
 
     </div>
 

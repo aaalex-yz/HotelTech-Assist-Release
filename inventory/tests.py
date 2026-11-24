@@ -233,11 +233,12 @@ class AssetWorkflowTests(TestCase):
             initial_count,
         )
 
-    # IT09: Registration button is restricted by role
+    # IT09: Registration button is restricted by role and placed in the dashboard hero
 
     def test_register_button_only_visible_to_manager_and_admin(self):
         allowed_users = (self.manager, self.admin)
         restricted_users = (self.staff, self.technician)
+        create_url = reverse("inventory:asset_create")
 
         for user in allowed_users:
             with self.subTest(role=user.role.role_name):
@@ -247,7 +248,12 @@ class AssetWorkflowTests(TestCase):
                     reverse("inventory:asset_list")
                 )
 
-                self.assertContains(response, "Register Asset")
+                self.assertContains(response, "Register Asset", count=1)
+                self.assertContains(
+                    response,
+                    f'<a href="{create_url}" class="button secondary yellow-hover">Register Asset</a>',
+                    html=True,
+                )
 
         for user in restricted_users:
             with self.subTest(role=user.role.role_name):
@@ -1010,3 +1016,100 @@ class AssetWorkflowTests(TestCase):
             descending_response,
             "Submission date unavailable",
         )
+
+    # IT28: Assets Dashboard KPI counts and navigation label
+
+    def test_assets_dashboard_kpi_counts_and_navigation_label(self):
+        url = reverse("inventory:asset_list")
+        self.client.force_login(self.staff)
+
+        # Verify zero counts across non-active statuses when only the initial active asset exists.
+        initial_response = self.client.get(url)
+        self.assertEqual(initial_response.status_code, 200)
+        self.assertEqual(initial_response.context["total_registered_assets"], 1)
+        self.assertEqual(initial_response.context["active_assets"], 1)
+        self.assertEqual(initial_response.context["under_maintenance_assets"], 0)
+        self.assertEqual(initial_response.context["inactive_assets"], 0)
+        self.assertEqual(initial_response.context["retired_assets"], 0)
+
+        # Verify primary navigation displays "Assets Dashboard" and links to the asset list URL.
+        self.assertContains(
+            initial_response,
+            f'<a href="{url}">',
+        )
+        self.assertContains(initial_response, "Assets Dashboard")
+
+        # Create assets across all statuses and enough records to span multiple pages.
+        Asset.objects.create(
+            asset_tag="HTA-MAINT-100",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.UNDER_MAINTENANCE,
+        )
+        Asset.objects.create(
+            asset_tag="HTA-INACT-100",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.INACTIVE,
+        )
+        Asset.objects.create(
+            asset_tag="HTA-RET-100",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.RETIRED,
+        )
+        for index in range(1, 20):
+            Asset.objects.create(
+                asset_tag=f"HTA-BULK-{index:03d}",
+                category=self.category,
+                location=self.location,
+                asset_status=Asset.AssetStatus.ACTIVE,
+            )
+
+        # Verify unfiltered counts and rendered hero KPI labels and values.
+        full_response = self.client.get(url)
+        self.assertEqual(full_response.status_code, 200)
+        self.assertEqual(full_response.context["total_registered_assets"], 23)
+        self.assertEqual(full_response.context["active_assets"], 20)
+        self.assertEqual(full_response.context["under_maintenance_assets"], 1)
+        self.assertEqual(full_response.context["inactive_assets"], 1)
+        self.assertEqual(full_response.context["retired_assets"], 1)
+
+        html = full_response.content.decode()
+        expected_cards = (
+            ("Total Registered Assets", "23"),
+            ("Active", "20"),
+            ("Under Maintenance", "1"),
+            ("Inactive", "1"),
+            ("Retired", "1"),
+        )
+        for label, value in expected_cards:
+            with self.subTest(label=label):
+                self.assertIn(
+                    f'<span class="asset-metric-label">{label}</span>',
+                    html,
+                )
+                self.assertIn(
+                    f'<span class="asset-metric-value">{value}</span>',
+                    html,
+                )
+
+        # Verify KPI counts remain unchanged when a search filter is applied.
+        filtered_response = self.client.get(url, {"q": "HTA-RET-100"})
+        self.assertEqual(filtered_response.status_code, 200)
+        self.assertEqual(len(filtered_response.context["assets"]), 1)
+        self.assertEqual(filtered_response.context["total_registered_assets"], 23)
+        self.assertEqual(filtered_response.context["active_assets"], 20)
+        self.assertEqual(filtered_response.context["under_maintenance_assets"], 1)
+        self.assertEqual(filtered_response.context["inactive_assets"], 1)
+        self.assertEqual(filtered_response.context["retired_assets"], 1)
+
+        # Verify KPI counts remain unchanged when viewing page 2.
+        page_two_response = self.client.get(url, {"page": "2"})
+        self.assertEqual(page_two_response.status_code, 200)
+        self.assertEqual(page_two_response.context["assets"].number, 2)
+        self.assertEqual(page_two_response.context["total_registered_assets"], 23)
+        self.assertEqual(page_two_response.context["active_assets"], 20)
+        self.assertEqual(page_two_response.context["under_maintenance_assets"], 1)
+        self.assertEqual(page_two_response.context["inactive_assets"], 1)
+        self.assertEqual(page_two_response.context["retired_assets"], 1)
