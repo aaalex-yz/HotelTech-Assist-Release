@@ -23,7 +23,17 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Request</th>
+                        <th>
+                            <a class="table-sort-link"
+                               href="{{ sort_urls.request }}">
+                                Request
+                                <span class="sort-indicator">
+                                    {% if sort_by == "request" %}
+                                        {% if sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
 
                         <th>
                             <a class="table-sort-link"
@@ -104,7 +114,16 @@
                 <tbody>
                     {% for item in requests %}
                         <tr>
-                            <td>#{{ item.id }}</td>
+                            <td>
+                                <strong>#{{ item.id }}</strong>
+                                <div class="muted">
+                                    {% if item.created_at %}
+                                        {{ item.created_at|date:"d M Y, H:i" }}
+                                    {% else %}
+                                        Submission date unavailable
+                                    {% endif %}
+                                </div>
+                            </td>
                             <td>{{ item.location }}</td>
 
                             <td>

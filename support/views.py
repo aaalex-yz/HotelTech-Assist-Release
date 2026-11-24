@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import (
     Case,
     Count,
+    F,
     IntegerField,
     Q,
     Subquery,
@@ -281,7 +282,7 @@ def management_dashboard(request):
     # ---------------------------------------------------------
 
     recent_request_ids = (
-        requests.order_by("-id")
+        requests.order_by(F("created_at").desc(nulls_last=True), "-id")
         .values("pk")[:8]
     )
 
@@ -298,6 +299,7 @@ def management_dashboard(request):
     )
 
     recent_request_options = {
+        "request": "created_at",
         "location": "location__location_code",
         "asset": "asset__asset_tag",
         "priority": priority_order,
@@ -313,7 +315,7 @@ def management_dashboard(request):
             recent_request_options,
             sort_parameter="rr_sort",
             direction_parameter="rr_direction",
-            default_ordering="-id",
+            default_ordering=F("created_at").desc(nulls_last=True),
             tie_breaker="id",
             page_parameter="rr_page",
             anchor="recent-requests",
@@ -431,6 +433,7 @@ def request_list(request):
     )
 
     sort_options = {
+        "request": "created_at",
         "location": "location__location_code",
         "asset": "asset__asset_tag",
         "priority": priority_order,
@@ -443,7 +446,7 @@ def request_list(request):
         requests,
         request,
         sort_options,
-        default_ordering="-id",
+        default_ordering=F("created_at").desc(nulls_last=True),
         tie_breaker="id",
         page_parameter="page",
         anchor="support-request-results",

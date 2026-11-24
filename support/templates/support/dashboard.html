@@ -779,14 +779,24 @@
         </svg>
         Recent Support Requests
     </h3>
-    <p class="muted">The eight most recently recorded requests.</p>
+    <p class="muted">The eight most recently submitted requests.</p>
 
     {% if recent_requests %}
         <div class="table-wrap">
             <table class="dashboard-table">
                 <thead>
                     <tr>
-                        <th>Request</th>
+                        <th>
+                            <a class="table-sort-link"
+                            href="{{ recent_request_sorting.sort_urls.request }}">
+                                Request
+                                <span class="sort-indicator">
+                                    {% if recent_request_sorting.sort_by == "request" %}
+                                        {% if recent_request_sorting.sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                    {% else %}↕{% endif %}
+                                </span>
+                            </a>
+                        </th>
 
                         <th>
                             <a class="table-sort-link"
@@ -869,6 +879,13 @@
                                 <a href="{% url 'support:request_detail' item.pk %}">
                                     #{{ item.pk }}
                                 </a>
+                                <div class="muted">
+                                    {% if item.created_at %}
+                                        {{ item.created_at|date:"d M Y, H:i" }}
+                                    {% else %}
+                                        Submission date unavailable
+                                    {% endif %}
+                                </div>
                             </td>
 
                             <td>{{ item.location.location_code }}</td>

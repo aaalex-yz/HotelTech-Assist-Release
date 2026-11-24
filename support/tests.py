@@ -1,10 +1,17 @@
+from datetime import timedelta
+from importlib import import_module
+from types import SimpleNamespace
 
+from django.apps import apps
+from django.db import connection
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Role, User
 from accounts.permissions import Roles
 from inventory.models import Asset, AssetCategory, Location
+
 from .models import RequestActivity, SupportRequest
 
 
@@ -1154,3 +1161,188 @@ class SupportWorkflowTests(TestCase):
                 descending_reporters,
                 ["manager", "alpha_reporter", "admin"],
             )
+
+    # TC29: New support requests receive a submission timestamp.
+
+    def test_new_support_request_receives_created_at_timestamp(self):
+        before_creation = timezone.now()
+
+        support_request = self.create_request()
+
+        after_creation = timezone.now()
+
+        self.assertIsNotNone(support_request.created_at)
+        self.assertGreaterEqual(
+            support_request.created_at,
+            before_creation,
+        )
+        self.assertLessEqual(
+            support_request.created_at,
+            after_creation,
+        )
+
+    # TC30: Historical timestamp backfill uses the earliest CREATED activity.
+
+    def test_created_at_backfill_uses_earliest_created_activity(self):
+        support_request = self.create_request()
+        request_without_activity = self.create_request()
+
+        earlier_timestamp = timezone.now() - timedelta(days=2)
+        later_timestamp = timezone.now() - timedelta(days=1)
+
+        earlier_activity = RequestActivity.objects.create(
+            request=support_request,
+            user=self.staff,
+            activity_type="CREATED",
+            details="Earlier creation activity.",
+        )
+
+        later_activity = RequestActivity.objects.create(
+            request=support_request,
+            user=self.staff,
+            activity_type="CREATED",
+            details="Later creation activity.",
+        )
+
+        RequestActivity.objects.filter(
+            pk=earlier_activity.pk
+        ).update(recorded_at=earlier_timestamp)
+
+        RequestActivity.objects.filter(
+            pk=later_activity.pk
+        ).update(recorded_at=later_timestamp)
+
+        # Simulate legacy records before the migration backfill.
+        SupportRequest.objects.filter(
+            pk__in=[
+                support_request.pk,
+                request_without_activity.pk,
+            ]
+        ).update(created_at=None)
+
+        migration = import_module(
+            "support.migrations.0003_supportrequest_created_at"
+        )
+
+        migration.backfill_created_at(
+            apps,
+            SimpleNamespace(connection=connection),
+        )
+
+        support_request.refresh_from_db()
+        request_without_activity.refresh_from_db()
+
+        self.assertEqual(
+            support_request.created_at,
+            earlier_timestamp,
+        )
+
+        self.assertIsNone(
+            request_without_activity.created_at
+        )
+
+    # TC31: Support Requests sorts by submission timestamp and handles requests whose historical submission date is unavailable.
+
+    def test_support_requests_sort_by_submission_timestamp(self):
+        oldest_request = self.create_request()
+        newest_request = self.create_request()
+        undated_request = self.create_request()
+
+        oldest_timestamp = timezone.now() - timedelta(days=2)
+        newest_timestamp = timezone.now() - timedelta(days=1)
+
+        SupportRequest.objects.filter(
+            pk=oldest_request.pk
+        ).update(created_at=oldest_timestamp)
+
+        SupportRequest.objects.filter(
+            pk=newest_request.pk
+        ).update(created_at=newest_timestamp)
+
+        SupportRequest.objects.filter(
+            pk=undated_request.pk
+        ).update(created_at=None)
+
+        self.client.force_login(self.manager)
+
+        url = reverse("support:request_list")
+
+        # Default ordering: newest first, undated requests last.
+        default_response = self.client.get(url)
+
+        self.assertEqual(default_response.status_code, 200)
+
+        default_requests = list(
+            default_response.context["requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in default_requests],
+            [
+                newest_request.pk,
+                oldest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        # Ascending chronological order, with NULL values last.
+        ascending_response = self.client.get(
+            url,
+            {"sort": "request", "direction": "asc"},
+        )
+
+        self.assertEqual(ascending_response.status_code, 200)
+
+        ascending_requests = list(
+            ascending_response.context["requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in ascending_requests],
+            [
+                oldest_request.pk,
+                newest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        self.assertEqual(
+            ascending_response.context["sort_by"],
+            "request",
+        )
+
+        # Descending chronological order, with NULL values last.
+        descending_response = self.client.get(
+            url,
+            {"sort": "request", "direction": "desc"},
+        )
+
+        self.assertEqual(descending_response.status_code, 200)
+
+        descending_requests = list(
+            descending_response.context["requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in descending_requests],
+            [
+                newest_request.pk,
+                oldest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        # Timestamp display and unavailable-date fallback.
+        expected_timestamp = timezone.localtime(
+            newest_timestamp
+        ).strftime("%d %b %Y, %H:%M")
+
+        self.assertContains(
+            descending_response,
+            expected_timestamp,
+        )
+
+        self.assertContains(
+            descending_response,
+            "Submission date unavailable",
+        )

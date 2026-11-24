@@ -94,7 +94,17 @@
         <table>
             <thead>
                 <tr>
-                    <th>Request</th>
+                    <th>
+                        <a class="table-sort-link"
+                        href="{{ history_sorting.sort_urls.request }}">
+                            Request
+                            <span class="sort-indicator">
+                                {% if history_sorting.sort_by == "request" %}
+                                    {% if history_sorting.sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                {% else %}↕{% endif %}
+                            </span>
+                        </a>
+                    </th>
 
                     <th>
                         <a class="table-sort-link"
@@ -155,6 +165,13 @@
                                     #{{ support_request.pk }}
                                 </a>
                             </strong>
+                            <div class="muted">
+                                {% if support_request.created_at %}
+                                    {{ support_request.created_at|date:"d M Y, H:i" }}
+                                {% else %}
+                                    Submission date unavailable
+                                {% endif %}
+                            </div>
                         </td>
 
                         <td>

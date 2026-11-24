@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import (
@@ -181,6 +181,7 @@ def asset_detail(request, pk):
     )
 
     history_sort_options = {
+        "request": "created_at",
         "priority": priority_order,
         "status": status_order,
         "reporter": "reporter__username",
@@ -193,7 +194,7 @@ def asset_detail(request, pk):
         history_sort_options,
         sort_parameter="history_sort",
         direction_parameter="history_direction",
-        default_ordering="-id",
+        default_ordering=F("created_at").desc(nulls_last=True),
         tie_breaker="id",
         anchor="support-request-history",
     )

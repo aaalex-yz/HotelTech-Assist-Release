@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Role, User
 from accounts.permissions import Roles
@@ -876,4 +879,134 @@ class AssetWorkflowTests(TestCase):
         self.assertEqual(
             response.context["history_sorting"]["sort_by"],
             "priority",
+        )
+
+    # IT27: Asset Support Request History sorts by submission timestamp and displays unavailable dates for legacy records.
+
+    def test_asset_support_history_sorts_by_submission_timestamp(self):
+        oldest_request = self.create_support_request(
+            "Asset history: oldest request.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        newest_request = self.create_support_request(
+            "Asset history: newest request.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        undated_request = self.create_support_request(
+            "Asset history: unavailable submission date.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        oldest_timestamp = timezone.now() - timedelta(days=2)
+        newest_timestamp = timezone.now() - timedelta(days=1)
+
+        SupportRequest.objects.filter(
+            pk=oldest_request.pk
+        ).update(created_at=oldest_timestamp)
+
+        SupportRequest.objects.filter(
+            pk=newest_request.pk
+        ).update(created_at=newest_timestamp)
+
+        SupportRequest.objects.filter(
+            pk=undated_request.pk
+        ).update(created_at=None)
+
+        self.client.force_login(self.manager)
+
+        url = reverse(
+            "inventory:asset_detail",
+            args=[self.existing_asset.pk],
+        )
+
+        # Default ordering: newest first, undated requests last.
+        default_response = self.client.get(url)
+
+        self.assertEqual(default_response.status_code, 200)
+
+        default_history = list(
+            default_response.context["related_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in default_history],
+            [
+                newest_request.pk,
+                oldest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        # Ascending chronological order.
+        ascending_response = self.client.get(
+            url,
+            {
+                "history_sort": "request",
+                "history_direction": "asc",
+            },
+        )
+
+        self.assertEqual(ascending_response.status_code, 200)
+
+        ascending_history = list(
+            ascending_response.context["related_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in ascending_history],
+            [
+                oldest_request.pk,
+                newest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        self.assertEqual(
+            ascending_response.context[
+                "history_sorting"
+            ]["sort_by"],
+            "request",
+        )
+
+        # Descending chronological order.
+        descending_response = self.client.get(
+            url,
+            {
+                "history_sort": "request",
+                "history_direction": "desc",
+            },
+        )
+
+        self.assertEqual(descending_response.status_code, 200)
+
+        descending_history = list(
+            descending_response.context["related_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in descending_history],
+            [
+                newest_request.pk,
+                oldest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        expected_timestamp = timezone.localtime(
+            newest_timestamp
+        ).strftime("%d %b %Y, %H:%M")
+
+        self.assertContains(
+            descending_response,
+            expected_timestamp,
+        )
+
+        self.assertContains(
+            descending_response,
+            "Submission date unavailable",
         )
