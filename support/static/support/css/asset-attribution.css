@@ -6,9 +6,7 @@
     display: block;
     margin: 14px auto 0;
     padding-top: 12px;
-
     border-top: 1px solid #D5CCC6;
-
     color: #514741;
     font-size: 13px;
     font-weight: 400;
@@ -30,21 +28,22 @@
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 2px;
+    transition: color 150ms ease;
 }
 
 .asset-attribution a:hover {
-    color: #42231C;
+    color: #92400E;
 }
 
 .asset-attribution a:focus-visible {
-    outline: 3px solid #5C3328;
+    color: #92400E;
+    outline: 3px solid #92400E;
     outline-offset: 3px;
     border-radius: 2px;
 }
 
-
 /* -----------------------------------------
-   Attribution placement on dark backgrounds
+   Attribution placement
 ----------------------------------------- */
 
 .login-page-attribution {
@@ -61,11 +60,35 @@
     margin-top: 0;
 }
 
+.site-footer-attribution .asset-attribution a {
+    color: #5C3328;
+    text-decoration: underline;
+    text-decoration-color: #5C3328;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+    transition:
+        color 150ms ease,
+        text-decoration-color 150ms ease,
+        text-decoration-thickness 150ms ease;
+}
+
+.site-footer-attribution .asset-attribution a:hover,
+.site-footer-attribution .asset-attribution a:focus-visible {
+    color: #42231C;
+    text-decoration-color: #EAB308;
+    text-decoration-thickness: 2.5px;
+}
+
+.site-footer-attribution .asset-attribution a:focus-visible {
+    outline: 3px solid #5C3328;
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
 .error-page-attribution {
     width: min(1080px, 100%);
     margin: 14px auto 0;
 }
-
 
 /* -----------------------------------------
    Shared light-on-dark attribution styling
@@ -89,9 +112,9 @@
 
 .login-page-attribution .asset-attribution a:focus-visible,
 .error-page-attribution .asset-attribution a:focus-visible {
+    color: #FFFFFF;
     outline-color: #FCE774;
 }
-
 
 /* -----------------------------------------
    Responsive layout

@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#5C3328">
+    <meta
+        name="description"
+        content="HotelTech Assist is an internal hotel technology support system for managing support requests and hotel assets."
+    >
 
     <title>Log in | HotelTech Assist</title>
 
@@ -275,8 +279,9 @@
             padding: 48px;
             background: linear-gradient(
                 to top,
-                rgba(35, 21, 16, 0.72),
-                rgba(35, 21, 16, 0.05) 65%
+                rgba(35, 21, 16, 0.88) 0%,
+                rgba(35, 21, 16, 0.65) 45%,
+                rgba(35, 21, 16, 0.12) 100%
             );
         }
 
@@ -294,7 +299,7 @@
 
         .illustration-caption p {
             margin: 0;
-            color: rgba(255, 255, 255, 0.82);
+            color: #FFFFFF;
             font-size: 14px;
             line-height: 1.7;
         }
@@ -349,8 +354,11 @@
 
             <div class="brand">
                 <img
-                    src="{% static 'support/images/brand/hoteltech-assist-logo.png' %}"
-                    alt="HotelTech Assist"
+                    src="{% static 'support/images/brand/hoteltech-assist-logo.webp' %}"
+                    alt="HotelTech Assist logo"
+                    class="brand-logo"
+                    width="84"
+                    height="84"
                 >
             </div>
 
@@ -431,8 +439,10 @@
 
         <aside class="illustration-panel" aria-label="HotelTech Assist">
             <img
-                src="{% static 'support/images/login/login-illustration.png' %}"
+                src="{% static 'support/images/login/login-illustration.webp' %}"
                 alt=""
+                width="1000"
+                height="1000"
             >
 
             <div class="illustration-overlay">

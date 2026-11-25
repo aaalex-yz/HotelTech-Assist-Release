@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import views
+from . import error_views
 
 
 app_name = "support"
@@ -45,5 +46,20 @@ urlpatterns = [
         "<int:pk>/activity/",
         views.add_activity,
         name="add_activity",
+    ),
+        path(
+        "preview/403/",
+        error_views.preview_403,
+        name="preview_403",
+    ),
+    path(
+        "preview/404/",
+        error_views.preview_404,
+        name="preview_404",
+    ),
+    path(
+        "preview/500/",
+        error_views.preview_500,
+        name="preview_500",
     ),
 ]

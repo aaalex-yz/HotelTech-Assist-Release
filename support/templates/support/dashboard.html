@@ -16,7 +16,7 @@
         margin-bottom: 22px;
     }
 
-    .dashboard-heading h2 {
+    .dashboard-heading h1 {
         margin-bottom: 5px;
     }
 
@@ -37,7 +37,7 @@
         box-shadow: 0 8px 24px rgba(36, 26, 23, 0.18);
     }
 
-    .dashboard-overview .dashboard-heading h2 {
+    .dashboard-overview .dashboard-heading h1 {
         color: #FFFFFF;
     }
 
@@ -313,7 +313,7 @@
 
     <div class="dashboard-heading">
         <div>
-            <h2>Management Dashboard</h2>
+            <h1>Management Dashboard</h1>
             <p class="muted">
                 Overview of technology support operations and hotel assets.
             </p>
@@ -415,12 +415,12 @@
     <!-- Requests by Priority -->
 
     <div class="card">
-        <h3 class="dashboard-section-title">
+        <h2 class="dashboard-section-title">
             <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M18 20V10M12 20V4M6 20v-6"></path>
             </svg>
             Requests by Priority
-        </h3>
+        </h2>
         <p class="muted">Distribution across all priority levels.</p>
 
         {% for item in priority_summary %}
@@ -451,12 +451,12 @@
     <!-- Requests by Status -->
 
     <div class="card">
-        <h3 class="dashboard-section-title">
+        <h2 class="dashboard-section-title">
             <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
             </svg>
             Requests by Status
-        </h3>
+        </h2>
         <p class="muted">Current support request lifecycle distribution.</p>
 
         {% for item in status_summary %}
@@ -487,14 +487,14 @@
     <!-- Assets by Operational Status -->
 
     <div class="card">
-        <h3 class="dashboard-section-title">
+        <h2 class="dashboard-section-title">
             <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="2" y="3" width="20" height="8" rx="2"></rect>
                 <rect x="2" y="13" width="20" height="8" rx="2"></rect>
                 <path d="M6 7h.01M6 17h.01"></path>
             </svg>
             Assets by Operational Status
-        </h3>
+        </h2>
         <p class="muted">Current registered asset condition.</p>
 
         {% for item in asset_status_summary %}
@@ -527,13 +527,13 @@
 <!-- Location distribution -->
 
 <div class="card">
-    <h3 class="dashboard-section-title">
+    <h2 class="dashboard-section-title">
         <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
             <circle cx="12" cy="10" r="3"></circle>
         </svg>
         Requests by Hotel Location
-    </h3>
+    </h2>
     <p class="muted">
         Locations with the highest number of recorded support requests.
     </p>
@@ -567,7 +567,7 @@
 <!-- Repeated incidents by asset -->
 
 <div class="card" id="repeated-incidents">
-    <h3 class="dashboard-section-title">
+    <h2 class="dashboard-section-title">
         <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M17 2l4 4-4 4"></path>
             <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
@@ -575,7 +575,7 @@
             <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
         </svg>
         Repeated Incidents by Asset
-    </h3>
+    </h2>
     <p class="muted">
         Assets associated with two or more recorded support requests.
         Active incidents are shown separately from the historical total.
@@ -706,13 +706,13 @@
 <!-- Recent support requests -->
 
 <div class="card" id="recent-requests">
-    <h3 class="dashboard-section-title">
+    <h2 class="dashboard-section-title">
         <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
             <path d="M14 2v6h6M8 13h8M8 17h5"></path>
         </svg>
         Recent Support Requests
-    </h3>
+    </h2>
     <p class="muted">The eight most recently submitted requests.</p>
 
     {% if recent_requests %}
@@ -722,7 +722,8 @@
                     <tr>
                         <th>
                             <a class="table-sort-link"
-                            href="{{ recent_request_sorting.sort_urls.request }}">
+                            href="{{ recent_request_sorting.sort_urls.request }}"
+                            aria-label="Sort recent support requests by request number">
                                 Request
                                 <span class="sort-indicator">
                                     {% if recent_request_sorting.sort_by == "request" %}
@@ -867,13 +868,13 @@
 <!-- Recent activity -->
 
 <div class="card" id="recent-activity">
-    <h3 class="dashboard-section-title">
+    <h2 class="dashboard-section-title">
         <svg class="section-icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9"></circle>
             <path d="M12 7v5l3 3"></path>
         </svg>
         Recent Activity
-    </h3>
+    </h2>
     <p class="muted">The eight most recently recorded support activities.</p>
 
     {% if recent_activity %}
@@ -895,7 +896,8 @@
 
                         <th>
                             <a class="table-sort-link"
-                               href="{{ recent_activity_sorting.sort_urls.request }}">
+                               href="{{ recent_activity_sorting.sort_urls.request }}"
+                               aria-label="Sort recent activity by support request">
                                 Request
                                 <span class="sort-indicator">
                                     {% if recent_activity_sorting.sort_by == "request" %}

@@ -91,28 +91,49 @@
             font-size: 14px;
             line-height: 1.55;
 
-            background: #F5EFEA;
+            background: #E6DDD2;
             color: var(--text-primary);
         }
 
-        /* -----------------------------------------
-           Login-inspired blurred background
-        ----------------------------------------- */
+        /* Warm blurred ambient background */
 
         body::before {
             content: "";
             position: fixed;
-            inset: -80px;
-            z-index: -1;
+            inset: -100px;
+            z-index: 0;
             pointer-events: none;
 
-            background: linear-gradient(
-                135deg,
-                #F7F2EE,
-                #EDE3DC
-            );
+            background:
+                radial-gradient(
+                    ellipse 65% 60% at 50% 20%,
+                    rgba(250, 246, 240, 1) 0%,
+                    rgba(250, 246, 240, 0) 100%
+                ),
+                radial-gradient(
+                    ellipse 45% 55% at 12% 80%,
+                    rgba(255, 255, 255, 0.75) 0%,
+                    transparent 100%
+                ),
+                radial-gradient(
+                    ellipse 55% 65% at 90% 75%,
+                    rgba(191, 164, 139, 0.55) 0%,
+                    transparent 100%
+                );
 
-            filter: blur(18px);
+            filter: blur(42px);
+            opacity: 0.95;
+            transform: scale(1.08);
+        }
+
+        /* Keep application content above the blurred backdrop */
+
+        body > .site-header,
+        body > .session-bar,
+        body > #main-content,
+        body > .site-footer-shell {
+            position: relative;
+            z-index: 1;
         }
 
         /* -----------------------------------------
@@ -1233,9 +1254,11 @@
             aria-label="HotelTech Assist home"
         >
             <img
-                src="{% static 'support/images/brand/hoteltech-assist-logo.png' %}"
-                alt=""
+                src="{% static 'support/images/brand/hoteltech-assist-logo.webp' %}"
+                alt="HotelTech Assist logo"
                 class="brand-logo"
+                width="84"
+                height="84"
             >
 
             <span class="brand-name">

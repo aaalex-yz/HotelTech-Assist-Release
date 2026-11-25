@@ -3,6 +3,10 @@
 
 {% block title %}404 Page Not Found | HotelTech Assist{% endblock %}
 
+{% block meta_description %}
+HotelTech Assist page not found. Return to the internal technology support system to manage hotel assets and support requests.
+{% endblock %}
+
 {% block error_code %}ERROR 404{% endblock %}
 
 {% block eyebrow %}Page not found{% endblock %}
@@ -29,7 +33,9 @@ Check the address and try again, or return to Support Requests.
 
 {% block illustration %}
 <img
-    src="{% static 'support/images/errors/404-not-found.png' %}"
-    alt="Illustration representing a page that could not be found"
+    src="{% static 'support/images/errors/404-not-found.webp' %}"
+    alt="Illustration representing a page not found error"
+    width="1000"
+    height="1000"
 >
 {% endblock %}

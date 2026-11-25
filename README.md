@@ -226,12 +226,12 @@ The original artwork and any permitted adaptations remain subject to the respect
 |---|---|
 | `support/static/support/images/brand/hoteltech-assist-logo.png` | [Online Accommodation icon — Mobile hotel booking icons created by Vectorslab from Flaticon](https://www.flaticon.com/free-icon/online-accommodation_14665312) |
 | `support/static/support/images/favicons/*` | Favicon files converted from the HotelTech Assist logo above; the same Vectorslab / Flaticon attribution applies. |
-| `support/static/support/images/errors/403-access-denied.png` | [403 Error Forbidden — Storyset / Freepik](https://storyset.com/illustration/403-error-forbidden/amico#FFC100FF) |
-| `support/static/support/images/errors/404-not-found.png` | [404 Error with a Tired Person — Storyset / Freepik](https://storyset.com/illustration/404-error-with-a-tired-person/pana#FFC100FF) |
-| `support/static/support/images/errors/500-server-error.png` | [500 Internal Server Error — Storyset / Freepik](https://storyset.com/illustration/500-internal-server-error/amico#FFC100FF) |
-| `support/static/support/images/login/login-illustration.png` | [Hotel Booking — Storyset / Freepik](https://storyset.com/illustration/hotel-booking/amico#FFC100FF&hide=speech-bubble-1) |
-| `support/static/support/images/forms/support-request.png` | [Active Support — Storyset / Freepik](https://storyset.com/illustration/active-support/pana#407BFFFF) |
-| `support/static/support/images/forms/add-edit-assets.png` | [Web Devices — Storyset / Freepik](https://storyset.com/illustration/web-devices/rafiki) |
+| `support/static/support/images/errors/403-access-denied.webp` | [403 Error Forbidden — Storyset / Freepik](https://storyset.com/illustration/403-error-forbidden/amico#FFC100FF) |
+| `support/static/support/images/errors/404-not-found.webp` | [404 Error with a Tired Person — Storyset / Freepik](https://storyset.com/illustration/404-error-with-a-tired-person/pana#FFC100FF) |
+| `support/static/support/images/errors/500-server-error.webp` | [500 Internal Server Error — Storyset / Freepik](https://storyset.com/illustration/500-internal-server-error/amico#FFC100FF) |
+| `support/static/support/images/login/login-illustration.webp` | [Hotel Booking — Storyset / Freepik](https://storyset.com/illustration/hotel-booking/amico#FFC100FF&hide=speech-bubble-1) |
+| `support/static/support/images/forms/support-request.webp` | [Active Support — Storyset / Freepik](https://storyset.com/illustration/active-support/pana#407BFFFF) |
+| `support/static/support/images/forms/add-edit-assets.webp` | [Web Devices — Storyset / Freepik](https://storyset.com/illustration/web-devices/rafiki) |
 
 ### Demonstration asset conditions
 

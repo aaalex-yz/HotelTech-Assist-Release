@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#5C3328">
+    <meta
+        name="description"
+        content="{% block meta_description %}HotelTech Assist internal technology support prototype for managing hotel technology assets and support requests.{% endblock %}"
+    >
 
     <title>{% block title %}HotelTech Assist{% endblock %}</title>
 
@@ -358,8 +362,11 @@
            href="{% url 'support:request_list' %}"
            aria-label="HotelTech Assist home">
             <img
-                src="{% static 'support/images/brand/hoteltech-assist-logo.png' %}"
-                alt="HotelTech Assist"
+                src="{% static 'support/images/brand/hoteltech-assist-logo.webp' %}"
+                alt="HotelTech Assist logo"
+                class="brand-logo"
+                width="84"
+                height="84"
             >
         </a>
 

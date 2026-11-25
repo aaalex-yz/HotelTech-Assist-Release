@@ -41,7 +41,7 @@ class CustomErrorPageTests(SimpleTestCase):
 
         self.assertContains(
             response,
-            "403-access-denied.png",
+            "403-access-denied.webp",
             status_code=403,
         )
 
@@ -79,7 +79,7 @@ class CustomErrorPageTests(SimpleTestCase):
 
         self.assertContains(
             response,
-            "404-not-found.png",
+            "404-not-found.webp",
             status_code=404,
         )
 
@@ -111,7 +111,7 @@ class CustomErrorPageTests(SimpleTestCase):
 
         self.assertContains(
             response,
-            "500-server-error.png",
+            "500-server-error.webp",
             status_code=500,
         )
 
@@ -151,11 +151,5 @@ class CustomErrorPageTests(SimpleTestCase):
         self.assertContains(
             response,
             "ERROR 403",
-            status_code=403,
-        )
-
-        self.assertContains(
-            response,
-            "403-access-denied.png",
             status_code=403,
         )
