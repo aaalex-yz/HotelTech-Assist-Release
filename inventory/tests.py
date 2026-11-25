@@ -1032,10 +1032,10 @@ class AssetWorkflowTests(TestCase):
         self.assertEqual(initial_response.context["inactive_assets"], 0)
         self.assertEqual(initial_response.context["retired_assets"], 0)
 
-        # Verify primary navigation displays "Assets Dashboard" and links to the asset list URL.
-        self.assertContains(
-            initial_response,
-            f'<a href="{url}">',
+        # Verify primary navigation displays "Assets Dashboard" and marks it as the current page.
+        self.assertRegex(
+            initial_response.content.decode(),
+            rf'<a\s+href="{url}"\s+aria-current="page"\s*>',
         )
         self.assertContains(initial_response, "Assets Dashboard")
 

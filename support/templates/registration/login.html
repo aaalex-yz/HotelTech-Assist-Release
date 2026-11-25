@@ -14,20 +14,20 @@
         href="{% static 'support/images/favicons/favicon.ico' %}"
     >
     <link
-    rel="stylesheet"
-    href="{% static 'support/css/asset-attribution.css' %}"
+        rel="stylesheet"
+        href="{% static 'support/css/asset-attribution.css' %}"
     >
 
     <style nonce="{{ csp_nonce }}">
         :root {
             --brand-brown: #5C3328;
             --brand-brown-dark: #42231c;
-            --brand-yellow: #FCE774;
             --text-primary: #292321;
             --text-secondary: #77706c;
-            --border: #e8e2df;
+            --text-muted: #6F625B;
+            --control-border: #846F64;
+            --focus-ring: #5C3328;
             --surface: #ffffff;
-            --background: #f7f4f2;
             --error: #b42318;
         }
 
@@ -145,9 +145,8 @@
             width: 100%;
             height: 52px;
             padding: 0 15px;
-            border: 1px solid var(--border);
+            border: 1px solid var(--control-border);
             border-radius: 9px;
-            outline: none;
             background: #fff;
             color: var(--text-primary);
             font-family: inherit;
@@ -155,13 +154,12 @@
             transition: border-color 0.2s, box-shadow 0.2s;
         }
 
-        .form-field input:focus {
-            border-color: var(--brand-brown);
-            box-shadow: 0 0 0 3px rgba(92, 51, 40, 0.10);
+        .form-field input[aria-invalid="true"] {
+            border-color: var(--error);
         }
 
         .form-field input::placeholder {
-            color: #aaa29e;
+            color: var(--text-muted);
         }
 
         .password-wrapper {
@@ -179,6 +177,7 @@
             transform: translateY(-50%);
             padding: 6px;
             border: 0;
+            border-radius: 6px;
             background: transparent;
             color: var(--brand-brown);
             font-family: inherit;
@@ -211,9 +210,10 @@
             transform: translateY(-1px);
         }
 
+        .form-field input:focus-visible,
         .login-button:focus-visible,
         .password-toggle:focus-visible {
-            outline: 3px solid var(--brand-yellow);
+            outline: 3px solid var(--focus-ring);
             outline-offset: 3px;
         }
 
@@ -237,6 +237,10 @@
             margin-top: 7px;
             color: var(--error);
             font-size: 12px;
+        }
+
+        .field-error:empty {
+            display: none;
         }
 
         .login-footer {
@@ -295,18 +299,6 @@
             line-height: 1.7;
         }
 
-        .sr-only {
-            position: absolute;
-            width: 1px;
-            height: 1px;
-            padding: 0;
-            margin: -1px;
-            overflow: hidden;
-            clip: rect(0, 0, 0, 0);
-            white-space: nowrap;
-            border: 0;
-        }
-
         @media (max-width: 850px) {
             .login-card {
                 width: min(520px, 100%);
@@ -316,10 +308,6 @@
 
             .login-panel {
                 padding: 48px clamp(28px, 8vw, 56px);
-            }
-
-            .brand {
-                margin-bottom: 42px;
             }
 
             .illustration-panel {
@@ -346,7 +334,6 @@
 
             .brand img {
                 width: 260px;
-                max-width: 100%;
             }
 
             .login-heading h1 {
@@ -399,11 +386,11 @@
 
                     {{ form.username }}
 
-                    {% if form.username.errors %}
-                        <div class="field-error">
+                    <div id="username-error" class="field-error" aria-live="polite">
+                        {% if form.username.errors %}
                             {{ form.username.errors|striptags }}
-                        </div>
-                    {% endif %}
+                        {% endif %}
+                    </div>
                 </div>
 
                 <div class="form-field">
@@ -425,11 +412,11 @@
                         </button>
                     </div>
 
-                    {% if form.password.errors %}
-                        <div class="field-error">
+                    <div id="password-error" class="field-error" aria-live="polite">
+                        {% if form.password.errors %}
                             {{ form.password.errors|striptags }}
-                        </div>
-                    {% endif %}
+                        {% endif %}
+                    </div>
                 </div>
 
                 <button type="submit" class="login-button">

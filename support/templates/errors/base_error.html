@@ -14,8 +14,8 @@
         href="{% static 'support/images/favicons/favicon.ico' %}"
     >
     <link
-    rel="stylesheet"
-    href="{% static 'support/css/asset-attribution.css' %}"
+        rel="stylesheet"
+        href="{% static 'support/css/asset-attribution.css' %}"
     >
 
     <style nonce="{{ csp_nonce }}">
@@ -23,9 +23,9 @@
             --brand-brown: #5C3328;
             --brand-brown-dark: #42231C;
             --brand-yellow: #FCE774;
+            --focus-ring: #5C3328;
             --text-primary: #302823;
             --text-secondary: #766A63;
-            --border: #E8DFD9;
             --surface: #FFFFFF;
         }
 
@@ -110,7 +110,14 @@
         .error-brand {
             display: inline-flex;
             align-items: center;
+            align-self: flex-start;
             margin-bottom: 45px;
+            border-radius: 8px;
+        }
+
+        .error-brand:focus-visible {
+            outline: 3px solid var(--focus-ring);
+            outline-offset: 6px;
         }
 
         .error-brand img {
@@ -215,8 +222,8 @@
         }
 
         .error-button:focus-visible {
-            outline: 3px solid var(--brand-yellow);
-            outline-offset: 4px;
+            outline: 3px solid var(--focus-ring);
+            outline-offset: 3px;
         }
 
         .error-button svg {

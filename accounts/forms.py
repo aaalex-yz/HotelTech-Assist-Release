@@ -31,6 +31,15 @@ class SecureAuthenticationForm(AuthenticationForm):
         ),
     }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].widget.attrs[
+            "aria-describedby"
+        ] = "username-error"
+        self.fields["password"].widget.attrs[
+            "aria-describedby"
+        ] = "password-error"
+
     def clean(self):
 
         username = self.cleaned_data.get("username", "")

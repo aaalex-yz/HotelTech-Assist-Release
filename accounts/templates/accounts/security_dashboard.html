@@ -15,34 +15,6 @@
         margin-bottom: 6px;
     }
 
-    .security-metrics {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 15px;
-        margin-bottom: 22px;
-    }
-
-    .security-metric {
-        padding: 20px;
-        border: 1px solid #e5e9ef;
-        border-radius: 8px;
-        background: white;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-    }
-
-    .security-metric span {
-        display: block;
-        color: #6b7785;
-        font-size: 13px;
-    }
-
-    .security-metric strong {
-        display: block;
-        margin-top: 8px;
-        color: #5C3328;
-        font-size: 28px;
-    }
-
     /* Security overview panel */
 
     .security-overview {
@@ -70,25 +42,97 @@
     }
 
     .security-overview .security-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 14px;
         margin-bottom: 0;
     }
 
     .security-overview .security-metric {
-        background: #FFFFFF;
+        min-height: 112px;
+        padding: 19px 20px;
+
         border: 1px solid #E8DFD9;
-        border-left: 4px solid #FCE774;
-        border-radius: 9px;
+        border-top: 4px solid #FCE774;
+        border-radius: 10px;
+
+        background: linear-gradient(
+            155deg,
+            #FFFFFF,
+            #FFFCF4
+        );
+
         box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
     }
 
+    .security-metric-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
     .security-overview .security-metric span {
-        color: #766A63;
-        font-size: 13px;
+        display: block;
+        color: #5C3328;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.035em;
+        text-transform: uppercase;
+    }
+
+    .security-metric-icon {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #9C7A68;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
     }
 
     .security-overview .security-metric strong {
+        display: block;
+        margin-top: 8px;
         color: #5C3328;
+        font-size: 32px;
+        font-weight: 750;
+        letter-spacing: -1px;
+        line-height: 1.2;
     }
+
+    /* Section headings */
+
+    #security-events > h3,
+    .card > h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+
+        padding-left: 12px;
+        border-left: 3px solid #FCE774;
+
+        color: #5C3328;
+        font-size: 17px;
+        font-weight: 750;
+        letter-spacing: -0.2px;
+    }
+
+    .security-section-icon {
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #784B3E;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+    }
+
+    /* Tables and actions */
 
     .security-table {
         min-width: 720px;
@@ -124,19 +168,17 @@
         max-height: 120px;
         margin: 0;
         padding: 9px 10px;
-        border: 1px solid #ccd4dd;
+        border: 1px solid var(--control-border);
         border-radius: 5px;
         resize: none;
         overflow-y: hidden;
         line-height: 1.4;
         font: inherit;
-        box-sizing: border-box;
     }
 
-    .unlock-form textarea:focus {
-        outline: none;
-        border-color: #5C3328;
-        box-shadow: 0 0 0 2px rgba(92, 51, 40, 0.12);
+    .unlock-form textarea:focus-visible {
+        outline: 3px solid var(--focus-ring);
+        outline-offset: 2px;
     }
 
     .unlock-button {
@@ -153,9 +195,11 @@
         box-shadow: 0 3px 9px rgba(36, 26, 23, 0.16);
     }
 
+    /* Filter form */
+
     .filter-form {
         display: flex;
-        align-items: end;
+        align-items: start;
         flex-wrap: wrap;
         gap: 12px;
         margin-bottom: 18px;
@@ -182,6 +226,7 @@
 
     .filter-actions {
         display: flex;
+        align-self: end;
         gap: 8px;
     }
 
@@ -189,6 +234,8 @@
         max-width: 300px;
         overflow-wrap: anywhere;
     }
+
+    /* Pagination and empty states */
 
     .security-pagination {
         display: flex;
@@ -202,39 +249,15 @@
         border-top: 1px solid #E8DFD9;
     }
 
-    .security-pagination .pagination-controls {
-        display: grid;
-        grid-template-columns: 84px minmax(100px, auto) 84px;
-        align-items: center;
-        gap: 8px;
-        min-width: 300px;
-    }
-
     .security-pagination .pagination-controls > a,
     .security-pagination .pagination-controls > span {
         width: 100%;
         text-align: center;
     }
 
-    .security-pagination .pagination-page {
-        white-space: nowrap;
-    }
-
     .security-empty {
-        color: #6b7785;
+        color: var(--text-secondary);
         font-size: 13px;
-    }
-
-    .sr-only {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-        border: 0;
     }
 
     @media (max-width: 600px) {
@@ -242,11 +265,11 @@
             padding: 18px;
         }
 
-        .security-metric {
+        .security-overview .security-metric {
             padding: 15px;
         }
 
-        .security-metric strong {
+        .security-overview .security-metric strong {
             font-size: 24px;
         }
 
@@ -256,6 +279,7 @@
         }
 
         .filter-actions {
+            align-self: stretch;
             width: 100%;
         }
 
@@ -268,95 +292,6 @@
         .security-pagination {
             align-items: flex-start;
         }
-
-        .security-pagination .pagination-controls {
-            width: 100%;
-            min-width: 0;
-            grid-template-columns: minmax(70px, 1fr) auto minmax(70px, 1fr);
-        }
-    }
-
-    /* -----------------------------------------
-       Security dashboard refinements
-    ----------------------------------------- */
-
-    .security-overview .security-metrics {
-        gap: 14px;
-    }
-
-    .security-overview .security-metric {
-        min-height: 112px;
-        padding: 19px 20px;
-
-        border-top: 4px solid #FCE774;
-        border-left: 1px solid #E8DFD9;
-        border-radius: 10px;
-
-        background: linear-gradient(
-            155deg,
-            #FFFFFF,
-            #FFFCF4
-        );
-    }
-
-    .security-metric-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
-    }
-
-    .security-overview .security-metric span {
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.035em;
-        text-transform: uppercase;
-    }
-
-    .security-metric-icon {
-        width: 17px;
-        height: 17px;
-        flex: 0 0 17px;
-        color: #9C7A68;
-        stroke: currentColor;
-        stroke-width: 1.8;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        fill: none;
-    }
-
-    .security-overview .security-metric strong {
-        font-size: 32px;
-        font-weight: 750;
-        letter-spacing: -1px;
-        line-height: 1.2;
-    }
-
-    #security-events > h3,
-    .card > h3 {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-
-        padding-left: 12px;
-        border-left: 3px solid #FCE774;
-
-        color: #5C3328;
-        font-size: 17px;
-        font-weight: 750;
-        letter-spacing: -0.2px;
-    }
-
-    .security-section-icon {
-        width: 17px;
-        height: 17px;
-        flex: 0 0 17px;
-        color: #784B3E;
-        stroke: currentColor;
-        stroke-width: 1.8;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        fill: none;
     }
 </style>
 
@@ -577,6 +512,7 @@
                 Event Type
             </label>
             {{ filter_form.event_type }}
+            {{ filter_form.event_type.errors }}
         </div>
 
         <div class="filter-field">
@@ -584,6 +520,7 @@
                 Username
             </label>
             {{ filter_form.username }}
+            {{ filter_form.username.errors }}
         </div>
 
         <div class="filter-field">
@@ -591,6 +528,7 @@
                 From
             </label>
             {{ filter_form.date_from }}
+            {{ filter_form.date_from.errors }}
         </div>
 
         <div class="filter-field">
@@ -598,6 +536,7 @@
                 To
             </label>
             {{ filter_form.date_to }}
+            {{ filter_form.date_to.errors }}
         </div>
 
         <div class="filter-actions">
@@ -614,9 +553,10 @@
     </form>
 
     {% if filter_form.errors %}
-        <p class="errorlist">
-            Please review the date filters.
-        </p>
+        <div class="errorlist" role="alert">
+            <p>Please review the security event filters.</p>
+            {{ filter_form.non_field_errors }}
+        </div>
     {% endif %}
 
     {% if events %}
