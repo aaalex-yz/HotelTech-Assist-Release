@@ -46,7 +46,7 @@
     /* Security overview panel */
 
     .security-overview {
-        margin-bottom: 22px;
+        margin-bottom: var(--layout-gap);
         padding: 25px;
 
         background: linear-gradient(
@@ -532,6 +532,27 @@
     {% endif %}
 </div>
 
+<script nonce="{{ csp_nonce }}">
+    document.querySelectorAll(".unlock-reason").forEach(function (field) {
+
+        function resizeField() {
+            field.style.height = "auto";
+
+            const maxHeight = 120;
+            const requiredHeight = field.scrollHeight;
+
+            field.style.height =
+                Math.min(requiredHeight, maxHeight) + "px";
+
+            field.style.overflowY =
+                requiredHeight > maxHeight ? "auto" : "hidden";
+        }
+
+        field.addEventListener("input", resizeField);
+
+        resizeField();
+    });
+</script>
 
 <!-- Security event history -->
 
@@ -699,27 +720,5 @@
         </p>
     {% endif %}
 </div>
-
-<script nonce="{{ csp_nonce }}">
-    document.querySelectorAll(".unlock-reason").forEach(function (field) {
-
-        function resizeField() {
-            field.style.height = "auto";
-
-            const maxHeight = 120;
-            const requiredHeight = field.scrollHeight;
-
-            field.style.height =
-                Math.min(requiredHeight, maxHeight) + "px";
-
-            field.style.overflowY =
-                requiredHeight > maxHeight ? "auto" : "hidden";
-        }
-
-        field.addEventListener("input", resizeField);
-
-        resizeField();
-    });
-</script>
 
 {% endblock %}
