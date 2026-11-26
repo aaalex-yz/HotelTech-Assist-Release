@@ -1,6 +1,3 @@
-
-import ipaddress
-
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
@@ -74,6 +71,13 @@ def get_request_ip(request):
     Roles.ADMINISTRATOR,
 )
 def security_dashboard(request):
+    """
+    Display account security information for Managers and Administrators.
+
+    Includes locked accounts, daily security event totals, and a
+    filterable, paginated history of account security events.
+    Unlock permissions are evaluated separately for each account.
+    """
     today = timezone.localdate()
 
     all_events = AccountSecurityEvent.objects.select_related(

@@ -1,4 +1,5 @@
 from collections import defaultdict
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -62,6 +63,13 @@ MANAGER_TRANSITIONS = {
 
 
 def permitted_status_transitions(user, current_status):
+    """
+    Return the status transitions permitted for the user's role.
+
+    Managers and Administrators can reopen resolved requests and close
+    them. Technicians can perform the transitions defined in
+    TECHNICIAN_TRANSITIONS. Other roles cannot change request status.
+    """
     if user_has_role(
         user,
         Roles.MANAGER,
@@ -76,7 +84,13 @@ def permitted_status_transitions(user, current_status):
 
 
 def visible_requests(user):
-    """Return support requests visible to the current user."""
+    """
+    Return the support requests accessible to the user's organisational role.
+
+    Managers and Administrators can view all requests. Technicians can view
+    requests assigned to them, while Staff can view requests they reported.
+    Users without an authorised role are denied access.
+    """
 
     if user_has_role(
         user,

@@ -1,13 +1,9 @@
 <p align="center">
-  <img src="support/static/support/images/brand/hoteltech-assist-logo.webp" alt="HotelTech Assist" width="260">
+  <img src="support/static/support/images/brand/hoteltech-assist-logo.webp" alt="HotelTech Assist" width="480">
 </p>
 
 <p align="center">
   <strong>Hotel technology support and asset management in one role-aware workspace.</strong>
-</p>
-
-<p align="center">
-  Academic Industry Project Prototype · Python · Django · PostgreSQL
 </p>
 
 <p align="center">

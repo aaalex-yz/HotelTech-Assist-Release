@@ -248,6 +248,19 @@ The project deliberately keeps `DEBUG = False` so that its custom error pages ar
 
 Press `Ctrl+C` in the PowerShell window to stop the server.
 
+### Password reset emails in development
+
+The application uses Django's console email backend for local development. When a password-reset request is submitted, the email is not delivered to an external mailbox. Instead, its contents, including the password-reset link, are printed in the terminal running the Django development server.
+
+To test a password reset:
+
+1. Start the development server.
+2. Open the password-reset page.
+3. Submit the email address associated with the account.
+4. Check the development server terminal for the generated email and reset link.
+
+This configuration is intended for development and demonstration only. It does not provide production email delivery.
+
 ## 12. Run automated tests and project checks
 
 The project uses pytest, pytest-django and pytest-xdist. Run the full test suite in parallel from the project root (automatically scaled to available CPU cores):
