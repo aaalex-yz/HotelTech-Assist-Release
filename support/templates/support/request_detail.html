@@ -59,23 +59,21 @@
     </h2>
     <p>{{ support_request.description|linebreaksbr }}</p>
 
-    {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+    {% if can_manage_requests %}
         <a class="button"
            href="{% url 'support:assign_technician' support_request.pk %}">
             Assign Technician
         </a>
     {% endif %}
 
-    {% if support_request.status != "CLOSED" %}
-        {% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
-            <a class="button"
-               href="{% url 'support:update_priority' support_request.pk %}">
-                Update Priority
-            </a>
-        {% endif %}
+    {% if can_update_priority %}
+        <a class="button"
+           href="{% url 'support:update_priority' support_request.pk %}">
+            Update Priority
+        </a>
     {% endif %}
 
-    {% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+    {% if can_update_status %}
         <a class="button"
            href="{% url 'support:update_status' support_request.pk %}">
             Update Status
@@ -107,7 +105,7 @@
         <p>No activity has been recorded.</p>
     {% endfor %}
 
-    {% if user.role.role_name != "Technician" and user.role.role_name != "Manager" and user.role.role_name != "Administrator" %}
+    {% if not can_add_activity %}
         <div class="request-detail-actions">
             <a href="{% url 'support:request_list' %}"
                class="button secondary">
@@ -117,7 +115,7 @@
     {% endif %}
 </div>
 
-{% if user.role.role_name == "Technician" or user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+{% if can_add_activity %}
 
 <div class="card">
     <h2 class="section-heading">

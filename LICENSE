@@ -1,31 +1,23 @@
-Scope of this licence
-=====================
-
-This MIT License applies only to original source code and original project
-documentation authored by aaalex-yz for HotelTech Assist, to the extent that
-aalex-yz holds the rights necessary to grant this licence.
-
-It does not apply to:
-
-- Third-party icons, illustrations, logos, photographs, favicon files or other
-  visual assets, including the Flaticon and Storyset assets identified in the
-  README.md file. Those assets remain subject to their respective owners'
-  copyright and licence terms.
-- Third-party software, libraries, frameworks or dependencies, which remain
-  subject to their respective licences.
-- Any other material identified in the repository as being owned by or licensed
-  from a third party.
-
-No permission to extract, redistribute, sublicense, sell or otherwise reuse
-excluded third-party material is granted by this licence.
-
 MIT License
-===========
 
 Copyright (c) 2026 aaalex-yz
 
+Scope of this licence
+
+This MIT License applies to original source code, original project documentation and original artwork created by aaalex-yz for HotelTech Assist, to the extent that aaalex-yz holds the rights necessary to grant this licence.
+
+This includes original visual compositions and illustrations created for the project, including the HotelTech Assist logo composition and custom error-page artwork, subject to the separate rights and licence terms of any incorporated third-party components.
+
+This licence does not apply to:
+
+- Third-party icons, illustrations, photographs, logos, favicon components or other visual assets identified in README.md and THIRD_PARTY_NOTICES.md. Those materials remain subject to their respective owners' copyright and licence terms.
+- Third-party software, libraries, frameworks, packages and other dependencies, which remain subject to their respective licences.
+- Any other material identified in the repository as being owned by or licensed from a third party.
+
+No additional rights to excluded third-party materials are granted by this licence. Their reuse, modification and redistribution must comply with their respective licences and terms.
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of the software and associated documentation files (the "Software"), to deal
+of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
 to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is

@@ -109,7 +109,7 @@ The following points were not fully demonstrated by the automated tests inspecte
 3. **Free-text activity submission:** add a test that posts a `NOTE` through the activity form and verifies the saved user, request, type and details.
 4. **Activity ordering:** the request detail view orders activity by descending `recorded_at` and `id` (newest first). Existing display tests verify formatting, not ordering. Confirm the intended display order and add a specific ordering assertion.
 5. **All-role request creation:** the core request-creation test uses a Staff account. Confirm equivalent submission access for Technician, Manager and Administrator accounts.
-6. **Release-level workflow:** automated tests cover component behaviours, but the full multi-role workflow should also be exercised in the browser using synthetic records.
+6. **Release-level workflow:** the complete multi-role browser workflow was manually tested using synthetic records on 26 November 2026. All eight acceptance scenarios passed. This provides release-level manual verification alongside the automated component tests, but does not replace automated regression coverage.
 7. **Accessibility and deployment:** automated tests do not establish full accessibility conformance or correct production infrastructure configuration. Complete the manual checks in Section 4 for the actual deployment target.
 
 ## 6. Explicitly out of scope

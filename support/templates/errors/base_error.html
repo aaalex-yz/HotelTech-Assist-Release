@@ -17,10 +17,6 @@
         type="image/x-icon"
         href="{% static 'support/images/favicons/favicon.ico' %}"
     >
-    <link
-        rel="stylesheet"
-        href="{% static 'support/css/asset-attribution.css' %}"
-    >
 
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -413,10 +409,6 @@
     </aside>
 
 </main>
-
-<footer class="error-page-attribution">
-    {% include "support/_asset_attribution.html" %}
-</footer>
 
 </body>
 </html>

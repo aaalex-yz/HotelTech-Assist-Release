@@ -23,10 +23,6 @@
           href="{% static 'support/images/favicons/favicon-16x16.png' %}">
     <link rel="apple-touch-icon"
           href="{% static 'support/images/favicons/apple-touch-icon.png' %}">
-    <link
-        rel="stylesheet"
-        href="{% static 'support/css/asset-attribution.css' %}"
-    >
 
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -225,26 +221,11 @@
 
         .brand-logo {
             display: block;
-            width: 185px;
+            width: 250px;
             max-width: 100%;
-            max-height: 84px;
-
+            height: auto;
             object-fit: contain;
             object-position: center;
-        }
-
-        .brand-name {
-            margin: 0;
-            padding-left: 6px;
-
-            border: 0;
-
-            color: var(--brand-brown);
-            font-size: 30px;
-            font-weight: 750;
-            letter-spacing: -1.1px;
-            line-height: 1.15;
-            white-space: nowrap;
         }
 
         /* -----------------------------------------
@@ -1072,11 +1053,6 @@
                 max-height: 76px;
             }
 
-            .brand-name {
-                padding-left: 6px;
-                font-size: 26px;
-            }
-
             .primary-nav {
                 gap: 5px;
                 padding: 8px 14px;
@@ -1148,12 +1124,6 @@
                 max-height: 62px;
             }
 
-            .brand-name {
-                padding-left: 4px;
-                font-size: 22px;
-                letter-spacing: -0.6px;
-            }
-
             .primary-nav {
                 justify-content: flex-start;
                 gap: 4px;
@@ -1213,11 +1183,6 @@
                 max-height: 65px;
             }
 
-            .brand-name {
-                padding: 0;
-                font-size: 23px;
-            }
-
             .brand-bar {
                 min-height: 135px;
             }
@@ -1255,15 +1220,12 @@
         >
             <img
                 src="{% static 'support/images/brand/hoteltech-assist-logo.webp' %}"
-                alt="HotelTech Assist logo"
+                alt="HotelTech Assist"
                 class="brand-logo"
-                width="84"
-                height="84"
+                width="2000"
+                height="600"
             >
 
-            <span class="brand-name">
-                HotelTech Assist
-            </span>
         </a>
 
     </div>
@@ -1477,10 +1439,6 @@
     <footer class="site-footer-card">
         HotelTech Assist | Internal Technology Support Prototype
     </footer>
-
-    <div class="site-footer-attribution">
-        {% include "support/_asset_attribution.html" %}
-    </div>
 
 </div>
 

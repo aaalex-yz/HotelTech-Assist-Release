@@ -143,7 +143,33 @@ class SupportWorkflowTests(TestCase):
             ).exists()
         )
 
-    # TC02: Asset and location consistency
+    # TC02: Authenticated users without an organisational role cannot submit requests.
+
+    def test_roleless_user_cannot_submit_request(self):
+        roleless_user = User.objects.create_user(
+            username="roleless",
+            work_email="roleless@hoteltechassist.com.au",
+            password="TestPassword123!",
+            role=None,
+        )
+
+        self.client.force_login(roleless_user)
+
+        response = self.client.post(
+            reverse("support:create_request"),
+            {
+                "location": self.front_desk.pk,
+                "asset": self.asset.pk,
+                "priority": "HIGH",
+                "description": "Unauthorised support request.",
+            },
+        )
+
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(SupportRequest.objects.count(), 0)
+        self.assertEqual(RequestActivity.objects.count(), 0)
+
+    # TC03: Asset and location consistency
 
     def test_mismatched_asset_location_is_rejected(self):
         self.client.force_login(self.staff)
@@ -166,7 +192,7 @@ class SupportWorkflowTests(TestCase):
             response.context["form"].errors,
         )
 
-    # TC03: Staff can view their own request
+    # TC04: Staff can view their own request
 
     def test_staff_can_view_own_request(self):
         support_request = self.create_request()
@@ -182,7 +208,7 @@ class SupportWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
-    # TC04: Staff cannot view another employee's request
+    # TC05: Staff cannot view another employee's request
 
     def test_staff_cannot_view_another_users_request(self):
         other_staff = self.create_user(
@@ -206,7 +232,7 @@ class SupportWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
-    # TC05: Staff cannot update request status
+    # TC06: Staff cannot update request status
 
     def test_staff_cannot_update_status(self):
         support_request = self.create_request()
@@ -233,7 +259,7 @@ class SupportWorkflowTests(TestCase):
             SupportRequest.Status.OPEN,
         )
 
-    # TC06: Manager assigns a technician
+    # TC07: Manager assigns a technician
 
     def test_manager_can_assign_technician(self):
         support_request = self.create_request()
@@ -265,7 +291,7 @@ class SupportWorkflowTests(TestCase):
             ).exists()
         )
 
-    # TC07: Technician can view an assigned request
+    # TC08: Technician can view an assigned request
 
     def test_technician_can_view_assigned_request(self):
         support_request = self.create_request(
@@ -283,7 +309,7 @@ class SupportWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
-    # TC08: Technician cannot view another technician's request
+    # TC09: Technician cannot view another technician's request
 
     def test_technician_cannot_view_other_assignment(self):
         support_request = self.create_request(
@@ -301,7 +327,7 @@ class SupportWorkflowTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
-    # TC09: Technician updates an assigned request
+    # TC10: Technician updates an assigned request
 
     def test_technician_can_update_assigned_request(self):
         support_request = self.create_request(
@@ -337,7 +363,7 @@ class SupportWorkflowTests(TestCase):
             ).exists()
         )
 
-    # TC10: Technician cannot submit CLOSED status
+    # TC11: Technician cannot submit CLOSED status
 
     def test_technician_cannot_submit_closed_status(self):
         support_request = self.create_request(
@@ -374,7 +400,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC11: Explanatory notes are mandatory
+    # TC12: Explanatory notes are mandatory
 
     def test_empty_status_notes_are_rejected(self):
         support_request = self.create_request(
@@ -415,7 +441,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC12: Manager can close a resolved request
+    # TC13: Manager can close a resolved request
 
     def test_manager_can_close_resolved_request(self):
         support_request = self.create_request(
@@ -445,7 +471,7 @@ class SupportWorkflowTests(TestCase):
             SupportRequest.Status.CLOSED,
         )
 
-    # TC13: Closed requests cannot be reopened
+    # TC14: Closed requests cannot be reopened
 
     def test_closed_request_is_terminal(self):
         support_request = self.create_request(
@@ -478,7 +504,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC14: Support Requests displays linked and unlinked assets.
+    # TC15: Support Requests displays linked and unlinked assets.
 
     def test_request_list_displays_asset_links_and_unlinked_requests(self):
 
@@ -537,7 +563,7 @@ class SupportWorkflowTests(TestCase):
             "Not linked",
         )
 
-    # TC15: Support Requests pagination displays 20 records per page.
+    # TC16: Support Requests pagination displays 20 records per page.
 
     def test_support_request_list_paginates_twenty_records(self):
 
@@ -590,7 +616,7 @@ class SupportWorkflowTests(TestCase):
             "Pagination fixture 00.",
         )
 
-    # TC16: Support Requests can be sorted by priority in both directions.
+    # TC17: Support Requests can be sorted by priority in both directions.
 
     def test_support_requests_can_be_sorted_by_priority(self):
 
@@ -647,7 +673,7 @@ class SupportWorkflowTests(TestCase):
             ],
         )
 
-    # TC17: Manager can update request priority.
+    # TC18: Manager can update request priority.
 
     def test_manager_can_update_request_priority(self):
         support_request = self.create_request()
@@ -685,7 +711,7 @@ class SupportWorkflowTests(TestCase):
             "Reason: The issue affects critical hotel operations.",
         )
 
-    # TC18: Administrator can update request priority.
+    # TC19: Administrator can update request priority.
 
     def test_administrator_can_update_request_priority(self):
         support_request = self.create_request()
@@ -719,7 +745,7 @@ class SupportWorkflowTests(TestCase):
             ).exists()
         )
 
-    # TC19: Assigned Technician can update request priority.
+    # TC20: Assigned Technician can update request priority.
 
     def test_assigned_technician_can_update_request_priority(self):
         support_request = self.create_request(
@@ -755,7 +781,7 @@ class SupportWorkflowTests(TestCase):
             ).exists()
         )
 
-    # TC20: Technician cannot update another technician's request.
+    # TC21: Technician cannot update another technician's request.
 
     def test_technician_cannot_update_another_technicians_priority(self):
         support_request = self.create_request(
@@ -791,7 +817,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC21: Technician cannot update an unassigned request.
+    # TC22: Technician cannot update an unassigned request.
 
     def test_technician_cannot_update_unassigned_request_priority(self):
         support_request = self.create_request(
@@ -820,7 +846,7 @@ class SupportWorkflowTests(TestCase):
             SupportRequest.Priority.HIGH,
         )
 
-    # TC22: Staff cannot change priority after submission.
+    # TC23: Staff cannot change priority after submission.
 
     def test_staff_cannot_update_request_priority(self):
         support_request = self.create_request()
@@ -854,7 +880,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC23: Closed requests cannot have their priority changed.
+    # TC24: Closed requests cannot have their priority changed.
 
     def test_closed_request_priority_cannot_be_changed(self):
         support_request = self.create_request(
@@ -890,7 +916,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC24: Invalid priority values are rejected.
+    # TC25: Invalid priority values are rejected.
 
     def test_invalid_priority_value_is_rejected(self):
         support_request = self.create_request()
@@ -929,7 +955,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC25: Priority changes require an explanatory reason.
+    # TC26: Priority changes require an explanatory reason.
 
     def test_empty_priority_update_reason_is_rejected(self):
         support_request = self.create_request()
@@ -968,7 +994,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC26: Selecting the existing priority does not create duplicate activity.
+    # TC27: Selecting the existing priority does not create duplicate activity.
 
     def test_unchanged_priority_does_not_create_activity(self):
         support_request = self.create_request()
@@ -1002,7 +1028,7 @@ class SupportWorkflowTests(TestCase):
             activity_count,
         )
 
-    # TC27: Update Priority action respects role and request status.
+    # TC28: Update Priority action respects role and request status.
 
     def test_update_priority_action_respects_permissions(self):
         support_request = self.create_request(
@@ -1073,7 +1099,7 @@ class SupportWorkflowTests(TestCase):
             "Update Priority",
         )
 
-    # TC28: Support Requests displays and sorts reporters correctly.
+    # TC29: Support Requests displays and sorts reporters correctly.
 
     def test_support_requests_display_and_sort_reporters(self):
         other_reporter = self.create_user(
@@ -1162,7 +1188,7 @@ class SupportWorkflowTests(TestCase):
                 ["manager", "alpha_reporter", "admin"],
             )
 
-    # TC29: New support requests receive a submission timestamp.
+    # TC30: New support requests receive a submission timestamp.
 
     def test_new_support_request_receives_created_at_timestamp(self):
         before_creation = timezone.now()
@@ -1181,7 +1207,7 @@ class SupportWorkflowTests(TestCase):
             after_creation,
         )
 
-    # TC30: Historical timestamp backfill uses the earliest CREATED activity.
+    # TC31: Historical timestamp backfill uses the earliest CREATED activity.
 
     def test_created_at_backfill_uses_earliest_created_activity(self):
         support_request = self.create_request()
@@ -1241,7 +1267,7 @@ class SupportWorkflowTests(TestCase):
             request_without_activity.created_at
         )
 
-    # TC31: Support Requests sorts by submission timestamp and handles requests whose historical submission date is unavailable.
+    # TC32: Support Requests sorts by submission timestamp and handles requests whose historical submission date is unavailable.
 
     def test_support_requests_sort_by_submission_timestamp(self):
         oldest_request = self.create_request()
@@ -1345,4 +1371,177 @@ class SupportWorkflowTests(TestCase):
         self.assertContains(
             descending_response,
             "Submission date unavailable",
+        )
+
+    # TC33: Roleless Django superusers retain request management controls.
+
+    def test_roleless_superuser_can_access_request_controls(self):
+        superuser = User.objects.create_superuser(
+            username="superuser",
+            work_email="superuser@hoteltechassist.com.au",
+            password="TestPassword123!",
+        )
+
+        support_request = self.create_request()
+
+        self.client.force_login(superuser)
+
+        response = self.client.get(
+            reverse(
+                "support:request_detail",
+                args=[support_request.pk],
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Assign Technician")
+        self.assertContains(response, "Update Priority")
+        self.assertContains(response, "Update Status")
+        self.assertContains(response, "Record Activity")
+
+    # TC34: Invalid activity submissions must not create activity records.
+
+    def test_invalid_activity_submission_shows_error(self):
+        support_request = self.create_request(
+            assigned_to=self.technician
+        )
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.technician)
+
+        response = self.client.post(
+            reverse(
+                "support:add_activity",
+                args=[support_request.pk],
+            ),
+            {"details": ""},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+        messages_list = list(response.wsgi_request._messages)
+        self.assertTrue(
+            any(
+                "Activity could not be recorded" in str(message)
+                for message in messages_list
+            )
+        )
+
+    # TC35: The activity endpoint must reject GET requests.
+
+    def test_add_activity_rejects_get_request(self):
+        support_request = self.create_request(
+            assigned_to=self.technician
+        )
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.technician)
+
+        response = self.client.get(
+            reverse(
+                "support:add_activity",
+                args=[support_request.pk],
+            )
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+    # TC36: Reassigning the same technician does not create duplicate activity.
+
+    def test_unchanged_technician_assignment_does_not_create_activity(self):
+        support_request = self.create_request(
+            assigned_to=self.technician
+        )
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "support:assign_technician",
+                args=[support_request.pk],
+            ),
+            {
+                "technician": self.technician.pk,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.assigned_to,
+            self.technician,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
+        )
+
+        messages_list = list(response.wsgi_request._messages)
+
+        self.assertTrue(
+            any(
+                "already assigned" in str(message)
+                for message in messages_list
+            )
+        )
+
+    # TC37: Inactive technicians cannot be assigned to support requests.
+
+    def test_inactive_technician_assignment_is_rejected(self):
+        support_request = self.create_request(
+            assigned_to=self.technician
+        )
+
+        inactive_technician = self.create_user(
+            "inactive_technician",
+            "inactive@hoteltechassist.com.au",
+            self.technician_role,
+        )
+        inactive_technician.is_active = False
+        inactive_technician.save(update_fields=["is_active"])
+
+        activity_count = support_request.activities.count()
+
+        self.client.force_login(self.manager)
+
+        response = self.client.post(
+            reverse(
+                "support:assign_technician",
+                args=[support_request.pk],
+            ),
+            {
+                "technician": inactive_technician.pk,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertIn(
+            "technician",
+            response.context["form"].errors,
+        )
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.assigned_to,
+            self.technician,
+        )
+
+        self.assertEqual(
+            support_request.activities.count(),
+            activity_count,
         )

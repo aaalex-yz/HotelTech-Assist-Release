@@ -17,10 +17,6 @@
         type="image/x-icon"
         href="{% static 'support/images/favicons/favicon.ico' %}"
     >
-    <link
-        rel="stylesheet"
-        href="{% static 'support/css/asset-attribution.css' %}"
-    >
 
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -456,10 +452,6 @@
             </div>
         </aside>
     </main>
-
-    <footer class="login-page-attribution">
-        {% include "support/_asset_attribution.html" %}
-    </footer>
 
     <script nonce="{{ csp_nonce }}">
         document.addEventListener("DOMContentLoaded", function () {
