@@ -156,8 +156,6 @@ python manage.py runserver --insecure
 - [Application Architecture](docs/ARCHITECTURE.md) — as-built system components, request flow, middleware, application responsibilities, security controls and database integration.
 - [Use-Case Diagram](docs/USE_CASES.md) — system actors and their supported interactions across Staff, Technicians, Managers and Administrators.
 - [Requirements-to-Test Traceability Matrix](docs/TRACEABILITY_MATRIX.md) — mapping between project requirements, implementation areas and verification tests.
-- [Acceptance Testing and Accessibility Review](docs/ACCEPTANCE_AND_ACCESSIBILITY.md) — acceptance-test outcomes, evidence and manual accessibility review findings.
-- [Demonstration Workflow](docs/DEMONSTRATION_WORKFLOW.md) — final demonstration sequence, role-specific scenarios and key application workflows.
 
 ## Testing
 
@@ -224,7 +222,7 @@ The original artwork and any permitted adaptations remain subject to the respect
 
 | Application asset | Original source and attribution |
 |---|---|
-| `support/static/support/images/brand/hoteltech-assist-logo.png` | [Online Accommodation icon — Mobile hotel booking icons created by Vectorslab from Flaticon](https://www.flaticon.com/free-icon/online-accommodation_14665312) |
+| `support/static/support/images/brand/hoteltech-assist-logo.webp` | [Online Accommodation icon — Mobile hotel booking icons created by Vectorslab from Flaticon](https://www.flaticon.com/free-icon/online-accommodation_14665312) |
 | `support/static/support/images/favicons/*` | Favicon files converted from the HotelTech Assist logo above; the same Vectorslab / Flaticon attribution applies. |
 | `support/static/support/images/errors/403-access-denied.webp` | [403 Error Forbidden — Storyset / Freepik](https://storyset.com/illustration/403-error-forbidden/amico#FFC100FF) |
 | `support/static/support/images/errors/404-not-found.webp` | [404 Error with a Tired Person — Storyset / Freepik](https://storyset.com/illustration/404-error-with-a-tired-person/pana#FFC100FF) |

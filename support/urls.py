@@ -47,7 +47,7 @@ urlpatterns = [
         views.add_activity,
         name="add_activity",
     ),
-        path(
+    path(
         "preview/403/",
         error_views.preview_403,
         name="preview_403",

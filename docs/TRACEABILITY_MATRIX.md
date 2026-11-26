@@ -71,7 +71,34 @@ Automated tests verify individual functions and request paths. Before considerin
 | **MAN-10** | Check labels, validation feedback, headings, colour contrast and screen-reader semantics on key workflows. | The interface communicates controls and errors clearly and has no obvious accessibility blockers. |
 | **MAN-11** | Review deployment settings, allowed hosts, secret management, database access, HTTPS, secure cookies, HSTS and trusted proxy configuration. | Settings match the actual hosting environment; development-only settings are not carried into a production deployment. |
 
-Guided manual workflow checks were completed during development, with no errors observed. The checklist above provides a repeatable final review; record the date, environment, result and any supporting evidence when it is performed against a release candidate.
+Guided manual workflow checks were performed during development. This does not establish that every item in the checklist, or every WCAG 2.2 AA criterion, has been verified for the final release candidate. Repeat the relevant checks before demonstration and record the date, environment, result and supporting evidence. The automated accessibility regression tests and any axe DevTools results should be recorded separately from the manual checklist.
+
+### 4.1 Automated accessibility regression tests
+
+The repository includes a dedicated accessibility regression test module, `support/test_accessibility.py`. These tests provide automated checks for selected colour-token contrast thresholds, navigation semantics and form-validation accessibility attributes.
+
+| Test reference | Verification |
+|---|---|
+| `support/test_accessibility.py::AccessibilityColourContrastTests::test_muted_text_meets_normal_text_contrast` | Checks that the central muted-text colour token achieves at least 4.5:1 contrast against the defined light interface surfaces. |
+| `support/test_accessibility.py::AccessibilityColourContrastTests::test_control_border_meets_non_text_contrast` | Checks that the control-border token achieves at least 3:1 contrast against the defined light interface surfaces. |
+| `support/test_accessibility.py::AccessibilityColourContrastTests::test_focus_ring_meets_non_text_contrast` | Checks that the focus-ring token achieves at least 3:1 contrast against the defined light interface surfaces. |
+| `support/test_accessibility.py::AccessibilityColourContrastTests::test_brand_yellow_contrasts_with_dark_navigation` | Checks that the brand-yellow navigation accent achieves at least 3:1 contrast against the dark-brown navigation colour. |
+| `support/test_accessibility.py::AccessibilityRenderedPageTests::test_support_requests_page_has_skip_link_and_active_navigation` | Checks the Support Requests page for a working skip-link destination and an `aria-current="page"` navigation indicator. |
+| `support/test_accessibility.py::AccessibilityRenderedPageTests::test_assets_page_has_skip_link_and_active_navigation` | Checks the Assets page for a working skip-link destination and an `aria-current="page"` navigation indicator. |
+| `support/test_accessibility.py::AccessibilityRenderedPageTests::test_security_dashboard_has_skip_link_and_active_navigation` | Checks the Account Security page for a working skip-link destination and an `aria-current="page"` navigation indicator. |
+| `support/test_accessibility.py::AccessibilityRenderedPageTests::test_invalid_support_request_fields_have_associated_errors` | Checks that invalid support-request fields expose associated error descriptions and `aria-invalid` attributes. |
+| `support/test_accessibility.py::AccessibilityRenderedPageTests::test_invalid_login_fields_have_associated_errors` | Checks that invalid login fields expose associated error descriptions and `aria-invalid` attributes. |
+| `support/test_accessibility.py::AccessibilityRenderedPageTests::test_invalid_security_date_filter_has_associated_error` | Checks that an invalid Account Security date filter exposes its associated error and an alert region. |
+
+These tests provide targeted regression coverage; they do not establish complete WCAG 2.2 AA conformance. The colour tests evaluate the defined CSS tokens against selected colour values, while the rendered-page tests inspect specific HTML attributes and relationships. They do not independently verify the complete rendered interface, keyboard operation, screen-reader behaviour or every accessibility criterion.
+
+### 4.2 Automated scanning and manual accessibility verification
+
+Automated browser-based accessibility scanning, including axe DevTools, provides a separate source of evidence from the pytest regression tests above. Record the pages scanned, browser and tool version, scan date, detected violations and any subsequent remediation. A scan result applies to the pages and states actually inspected; it should not be generalised to untested application states.
+
+Manual verification remains necessary for keyboard-only operation, visible focus behaviour, navigation order, responsive presentation, understandable content and representative screen-reader interactions. Record the actual outcome of these checks against the release candidate being evaluated.
+
+The automated regression tests, browser-based accessibility scans and manual checks are complementary verification activities. None should be presented as a substitute for the others.
 
 ## 5. Known coverage gaps and follow-up
 

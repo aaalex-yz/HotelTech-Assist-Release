@@ -120,9 +120,19 @@ The root URL configuration groups the primary application routes as follows:
 | Route prefix | Main functions |
 |---|---|
 | `/accounts/` | Custom login, logout, password change and reset flows, security dashboard and account unlocking. |
-| `/support/` | Support request list, request creation and detail, technician assignment, priority and status updates, activity recording and management dashboard. |
+| `/support/` | Support request list, request creation and detail, technician assignment, priority and status updates, activity recording, management dashboard and development error-page preview routes. |
 | `/assets/` | Asset list, registration, detail and update. |
 | `/admin/` | Django's built-in administration site, subject to Django staff / superuser status and permissions. |
+
+The support URL configuration also exposes three development/demo preview routes:
+
+| Preview route | Purpose |
+|---|---|
+| `/support/preview/403/` | Displays the custom access-denied error page. |
+| `/support/preview/404/` | Displays the custom page-not-found error page. |
+| `/support/preview/500/` | Displays the custom internal-server-error page. |
+
+These routes allow the error-page layouts and their visual assets to be demonstrated directly without deliberately triggering an access-control failure, missing-resource response or server exception. They are demonstration and development utilities, not ordinary application workflows. Before a production deployment, remove or restrict access to these preview routes.
 
 Application routes are defined in `config/urls.py`, `support/urls.py` and `inventory/urls.py`. The account security and custom login routes are registered directly in the root URL configuration.
 
