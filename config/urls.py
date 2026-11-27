@@ -3,6 +3,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from accounts import views as account_views
+from config import views as config_views
 
 
 # Custom application error pages.
@@ -14,6 +15,8 @@ handler500 = "support.error_views.server_error"
 
 
 urlpatterns = [
+    # Application homepage redirect.
+    path("", config_views.home, name="home"),
     path("admin/", admin.site.urls),
 
     # Custom login with account lockout and security auditing.

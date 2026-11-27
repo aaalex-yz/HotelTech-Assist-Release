@@ -1,6 +1,3 @@
-import ipaddress
-
-from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
@@ -30,6 +27,15 @@ class SecureAuthenticationForm(AuthenticationForm):
             "contact your Manager or Administrator."
         ),
     }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].widget.attrs[
+            "aria-describedby"
+        ] = "username-error"
+        self.fields["password"].widget.attrs[
+            "aria-describedby"
+        ] = "password-error"
 
     def clean(self):
 

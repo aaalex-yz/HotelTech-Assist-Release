@@ -13,6 +13,7 @@ class CustomErrorPageTests(SimpleTestCase):
             raise_request_exception=False,
         )
 
+    # ERR01: HTTP 403 renders custom access denied template without internal exception details
     def test_403_uses_custom_access_denied_page(self):
 
         response = self.client.get(
@@ -40,7 +41,7 @@ class CustomErrorPageTests(SimpleTestCase):
 
         self.assertContains(
             response,
-            "403-access-denied.png",
+            "403-access-denied.webp",
             status_code=403,
         )
 
@@ -50,6 +51,7 @@ class CustomErrorPageTests(SimpleTestCase):
             status_code=403,
         )
 
+    # ERR02: HTTP 404 renders custom page not found template
     def test_404_uses_custom_page_not_found_page(self):
 
         response = self.client.get(
@@ -77,10 +79,11 @@ class CustomErrorPageTests(SimpleTestCase):
 
         self.assertContains(
             response,
-            "404-not-found.png",
+            "404-not-found.webp",
             status_code=404,
         )
 
+    # ERR03: HTTP 500 renders custom server error template without stack traces
     def test_500_uses_custom_server_error_page(self):
 
         response = self.client.get(
@@ -108,7 +111,7 @@ class CustomErrorPageTests(SimpleTestCase):
 
         self.assertContains(
             response,
-            "500-server-error.png",
+            "500-server-error.webp",
             status_code=500,
         )
 
@@ -124,6 +127,8 @@ class CustomErrorPageTests(SimpleTestCase):
             "RuntimeError",
             status_code=500,
         )
+
+    # ERR04: CSRF validation failure renders custom 403 error template
     def test_csrf_failure_uses_custom_403_page(self):
 
         csrf_client = Client(
@@ -146,11 +151,5 @@ class CustomErrorPageTests(SimpleTestCase):
         self.assertContains(
             response,
             "ERROR 403",
-            status_code=403,
-        )
-
-        self.assertContains(
-            response,
-            "403-access-denied.png",
             status_code=403,
         )

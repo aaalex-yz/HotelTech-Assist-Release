@@ -20,6 +20,9 @@ class Department(models.Model):
 
 
 class User(AbstractUser):
+
+    REQUIRED_FIELDS = ["email", "work_email"]
+
     work_email = models.EmailField(unique=True)
 
     role = models.ForeignKey(
@@ -170,6 +173,7 @@ class AccountSecurityEvent(models.Model):
             f"{self.get_event_type_display()} - "
             f"{account_name}"
         )
+
 
 class LoginRateLimitState(models.Model):
     """

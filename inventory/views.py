@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Case, IntegerField, Q, Value, When
+from django.db.models import Case, Count, F, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.permissions import (
@@ -27,6 +27,28 @@ from .models import Asset
 )
 def asset_list(request):
     search_query = request.GET.get("q", "").strip()
+
+    asset_counts = Asset.objects.aggregate(
+        total_registered_assets=Count("pk"),
+        active_assets=Count(
+            "pk",
+            filter=Q(asset_status=Asset.AssetStatus.ACTIVE),
+        ),
+        under_maintenance_assets=Count(
+            "pk",
+            filter=Q(
+                asset_status=Asset.AssetStatus.UNDER_MAINTENANCE
+            ),
+        ),
+        inactive_assets=Count(
+            "pk",
+            filter=Q(asset_status=Asset.AssetStatus.INACTIVE),
+        ),
+        retired_assets=Count(
+            "pk",
+            filter=Q(asset_status=Asset.AssetStatus.RETIRED),
+        ),
+    )
 
     assets = (
         Asset.objects
@@ -87,6 +109,7 @@ def asset_list(request):
         {
             "assets": assets,
             "search_query": search_query,
+            **asset_counts,
             **sorting_context,
             **pagination_context,
         },
@@ -181,6 +204,7 @@ def asset_detail(request, pk):
     )
 
     history_sort_options = {
+        "request": "created_at",
         "priority": priority_order,
         "status": status_order,
         "reporter": "reporter__username",
@@ -193,8 +217,19 @@ def asset_detail(request, pk):
         history_sort_options,
         sort_parameter="history_sort",
         direction_parameter="history_direction",
-        default_ordering="-id",
+        default_ordering=F("created_at").desc(nulls_last=True),
         tie_breaker="id",
+        anchor="support-request-history",
+    )
+
+    related_requests = Paginator(
+        related_requests,
+        10,
+    ).get_page(request.GET.get("history_page"))
+    history_pagination = get_pagination_urls(
+        request,
+        related_requests,
+        page_parameter="history_page",
         anchor="support-request-history",
     )
 
@@ -205,6 +240,7 @@ def asset_detail(request, pk):
             "asset": asset,
             "related_requests": related_requests,
             "history_sorting": history_sorting,
+            **history_pagination,
         },
     )
 

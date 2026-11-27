@@ -16,6 +16,14 @@
     .asset-detail-actions {
         margin-top: 20px;
     }
+
+    .support-request-history-table .support-request-summary-row td {
+        border-bottom: 0;
+    }
+
+    .support-request-history-table .support-request-description-row td {
+        border-bottom: 1px solid var(--border);
+    }
 </style>
 
 <div class="card">
@@ -23,7 +31,13 @@
     <div class="asset-detail-header">
 
         <div>
-            <h2>Asset Details</h2>
+            <h1 class="section-heading">
+                <svg class="section-heading-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="14" rx="2"></rect>
+                    <path d="M8 21h8M12 17v4"></path>
+                </svg>
+                Asset Details
+            </h1>
             <p class="muted">
                 Complete information for the selected technology asset.
             </p>
@@ -83,7 +97,13 @@
 
 <div class="card" id="support-request-history">
 
-    <h2>Support Request History</h2>
+    <h2 class="section-heading">
+        <svg class="section-heading-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+        </svg>
+        Support Request History
+    </h2>
 
     <p class="muted">
         Support requests associated with this technology asset.
@@ -91,10 +111,20 @@
 
     {% if related_requests %}
 
-        <table>
+        <table class="support-request-history-table">
             <thead>
                 <tr>
-                    <th>Request</th>
+                    <th>
+                        <a class="table-sort-link"
+                           href="{{ history_sorting.sort_urls.request }}">
+                            Request
+                            <span class="sort-indicator">
+                                {% if history_sorting.sort_by == "request" %}
+                                    {% if history_sorting.sort_direction == "asc" %}↑{% else %}↓{% endif %}
+                                {% else %}↕{% endif %}
+                            </span>
+                        </a>
+                    </th>
 
                     <th>
                         <a class="table-sort-link"
@@ -148,13 +178,20 @@
 
             <tbody>
                 {% for support_request in related_requests %}
-                    <tr>
+                    <tr class="support-request-summary-row">
                         <td>
                             <strong>
                                 <a href="{% url 'support:request_detail' support_request.pk %}">
                                     #{{ support_request.pk }}
                                 </a>
                             </strong>
+                            <div class="muted">
+                                {% if support_request.created_at %}
+                                    {{ support_request.created_at|date:"d M Y, H:i" }}
+                                {% else %}
+                                    Submission date unavailable
+                                {% endif %}
+                            </div>
                         </td>
 
                         <td>
@@ -178,7 +215,7 @@
                         </td>
                     </tr>
 
-                    <tr>
+                    <tr class="support-request-description-row">
                         <td colspan="5">
                             <span class="muted">Description:</span>
                             {{ support_request.description|truncatewords:20 }}
@@ -188,6 +225,49 @@
                 {% endfor %}
             </tbody>
         </table>
+
+        {% if related_requests.has_other_pages %}
+            <div class="pagination-bar">
+
+                <span class="pagination-status">
+                    Showing {{ related_requests.start_index }}–{{ related_requests.end_index }}
+                    of {{ related_requests.paginator.count }} support requests
+                </span>
+
+                <div class="pagination-controls"
+                     role="navigation"
+                     aria-label="Support request history pages">
+
+                    {% if related_requests.has_previous %}
+                        <a class="button secondary"
+                           href="{{ previous_page_url }}">
+                            Previous
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Previous
+                        </span>
+                    {% endif %}
+
+                    <span class="pagination-page" aria-current="page">
+                        Page {{ related_requests.number }}
+                        of {{ related_requests.paginator.num_pages }}
+                    </span>
+
+                    {% if related_requests.has_next %}
+                        <a class="button"
+                           href="{{ next_page_url }}">
+                            Next
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Next
+                        </span>
+                    {% endif %}
+
+                </div>
+            </div>
+        {% endif %}
 
     {% else %}
 

@@ -52,7 +52,9 @@ class SupportRequestForm(forms.ModelForm):
         )
 
         self.fields["asset"].queryset = (
-            Asset.objects.order_by("asset_tag")
+            Asset.objects.filter(
+                asset_status=Asset.AssetStatus.ACTIVE
+            ).order_by("asset_tag")
         )
 
         self.fields["asset"].empty_label = (
@@ -96,6 +98,19 @@ class AssignTechnicianForm(forms.Form):
                 is_active=True,
             ).order_by("username")
         )
+
+
+class PriorityUpdateForm(forms.Form):
+
+    priority = forms.ChoiceField(
+        choices=SupportRequest.Priority.choices,
+        label="New priority",
+    )
+
+    details = forms.CharField(
+        label="Reason for priority change",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
 
 
 class StatusUpdateForm(forms.Form):

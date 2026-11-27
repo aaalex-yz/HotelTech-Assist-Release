@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Role, User
 from accounts.permissions import Roles
@@ -230,11 +233,12 @@ class AssetWorkflowTests(TestCase):
             initial_count,
         )
 
-    # IT09: Registration button is restricted by role
+    # IT09: Registration button is restricted by role and placed in the dashboard hero
 
     def test_register_button_only_visible_to_manager_and_admin(self):
         allowed_users = (self.manager, self.admin)
         restricted_users = (self.staff, self.technician)
+        create_url = reverse("inventory:asset_create")
 
         for user in allowed_users:
             with self.subTest(role=user.role.role_name):
@@ -244,7 +248,12 @@ class AssetWorkflowTests(TestCase):
                     reverse("inventory:asset_list")
                 )
 
-                self.assertContains(response, "Register Asset")
+                self.assertContains(response, "Register Asset", count=1)
+                self.assertContains(
+                    response,
+                    f'<a href="{create_url}" class="button secondary yellow-hover">Register Asset</a>',
+                    html=True,
+                )
 
         for user in restricted_users:
             with self.subTest(role=user.role.role_name):
@@ -876,4 +885,341 @@ class AssetWorkflowTests(TestCase):
         self.assertEqual(
             response.context["history_sorting"]["sort_by"],
             "priority",
+        )
+
+    # IT27: Asset Support Request History sorts by submission timestamp and displays unavailable dates for legacy records.
+
+    def test_asset_support_history_sorts_by_submission_timestamp(self):
+        oldest_request = self.create_support_request(
+            "Asset history: oldest request.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        newest_request = self.create_support_request(
+            "Asset history: newest request.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        undated_request = self.create_support_request(
+            "Asset history: unavailable submission date.",
+            reporter=self.staff,
+            assigned_to=self.technician,
+        )
+
+        oldest_timestamp = timezone.now() - timedelta(days=2)
+        newest_timestamp = timezone.now() - timedelta(days=1)
+
+        SupportRequest.objects.filter(
+            pk=oldest_request.pk
+        ).update(created_at=oldest_timestamp)
+
+        SupportRequest.objects.filter(
+            pk=newest_request.pk
+        ).update(created_at=newest_timestamp)
+
+        SupportRequest.objects.filter(
+            pk=undated_request.pk
+        ).update(created_at=None)
+
+        self.client.force_login(self.manager)
+
+        url = reverse(
+            "inventory:asset_detail",
+            args=[self.existing_asset.pk],
+        )
+
+        # Default ordering: newest first, undated requests last.
+        default_response = self.client.get(url)
+
+        self.assertEqual(default_response.status_code, 200)
+
+        default_history = list(
+            default_response.context["related_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in default_history],
+            [
+                newest_request.pk,
+                oldest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        # Ascending chronological order.
+        ascending_response = self.client.get(
+            url,
+            {
+                "history_sort": "request",
+                "history_direction": "asc",
+            },
+        )
+
+        self.assertEqual(ascending_response.status_code, 200)
+
+        ascending_history = list(
+            ascending_response.context["related_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in ascending_history],
+            [
+                oldest_request.pk,
+                newest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        self.assertEqual(
+            ascending_response.context[
+                "history_sorting"
+            ]["sort_by"],
+            "request",
+        )
+
+        # Descending chronological order.
+        descending_response = self.client.get(
+            url,
+            {
+                "history_sort": "request",
+                "history_direction": "desc",
+            },
+        )
+
+        self.assertEqual(descending_response.status_code, 200)
+
+        descending_history = list(
+            descending_response.context["related_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in descending_history],
+            [
+                newest_request.pk,
+                oldest_request.pk,
+                undated_request.pk,
+            ],
+        )
+
+        expected_timestamp = timezone.localtime(
+            newest_timestamp
+        ).strftime("%d %b %Y, %H:%M")
+
+        self.assertContains(
+            descending_response,
+            expected_timestamp,
+        )
+
+        self.assertContains(
+            descending_response,
+            "Submission date unavailable",
+        )
+
+    # IT28: Assets Dashboard KPI counts and navigation label
+
+    def test_assets_dashboard_kpi_counts_and_navigation_label(self):
+        url = reverse("inventory:asset_list")
+        self.client.force_login(self.staff)
+
+        # Verify zero counts across non-active statuses when only the initial active asset exists.
+        initial_response = self.client.get(url)
+        self.assertEqual(initial_response.status_code, 200)
+        self.assertEqual(initial_response.context["total_registered_assets"], 1)
+        self.assertEqual(initial_response.context["active_assets"], 1)
+        self.assertEqual(initial_response.context["under_maintenance_assets"], 0)
+        self.assertEqual(initial_response.context["inactive_assets"], 0)
+        self.assertEqual(initial_response.context["retired_assets"], 0)
+
+        # Verify primary navigation displays "Assets Dashboard" and marks it as the current page.
+        self.assertRegex(
+            initial_response.content.decode(),
+            rf'<a\s+href="{url}"\s+aria-current="page"\s*>',
+        )
+        self.assertContains(initial_response, "Assets Dashboard")
+
+        # Create assets across all statuses and enough records to span multiple pages.
+        Asset.objects.create(
+            asset_tag="HTA-MAINT-100",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.UNDER_MAINTENANCE,
+        )
+        Asset.objects.create(
+            asset_tag="HTA-INACT-100",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.INACTIVE,
+        )
+        Asset.objects.create(
+            asset_tag="HTA-RET-100",
+            category=self.category,
+            location=self.location,
+            asset_status=Asset.AssetStatus.RETIRED,
+        )
+        for index in range(1, 20):
+            Asset.objects.create(
+                asset_tag=f"HTA-BULK-{index:03d}",
+                category=self.category,
+                location=self.location,
+                asset_status=Asset.AssetStatus.ACTIVE,
+            )
+
+        # Verify unfiltered counts and rendered hero KPI labels and values.
+        full_response = self.client.get(url)
+        self.assertEqual(full_response.status_code, 200)
+        self.assertEqual(full_response.context["total_registered_assets"], 23)
+        self.assertEqual(full_response.context["active_assets"], 20)
+        self.assertEqual(full_response.context["under_maintenance_assets"], 1)
+        self.assertEqual(full_response.context["inactive_assets"], 1)
+        self.assertEqual(full_response.context["retired_assets"], 1)
+
+        html = full_response.content.decode()
+        expected_cards = (
+            ("Total Registered Assets", "23"),
+            ("Active", "20"),
+            ("Under Maintenance", "1"),
+            ("Inactive", "1"),
+            ("Retired", "1"),
+        )
+        for label, value in expected_cards:
+            with self.subTest(label=label):
+                self.assertIn(
+                    f'<span class="asset-metric-label">{label}</span>',
+                    html,
+                )
+                self.assertIn(
+                    f'<span class="asset-metric-value">{value}</span>',
+                    html,
+                )
+
+        # Verify KPI counts remain unchanged when a search filter is applied.
+        filtered_response = self.client.get(url, {"q": "HTA-RET-100"})
+        self.assertEqual(filtered_response.status_code, 200)
+        self.assertEqual(len(filtered_response.context["assets"]), 1)
+        self.assertEqual(filtered_response.context["total_registered_assets"], 23)
+        self.assertEqual(filtered_response.context["active_assets"], 20)
+        self.assertEqual(filtered_response.context["under_maintenance_assets"], 1)
+        self.assertEqual(filtered_response.context["inactive_assets"], 1)
+        self.assertEqual(filtered_response.context["retired_assets"], 1)
+
+        # Verify KPI counts remain unchanged when viewing page 2.
+        page_two_response = self.client.get(url, {"page": "2"})
+        self.assertEqual(page_two_response.status_code, 200)
+        self.assertEqual(page_two_response.context["assets"].number, 2)
+        self.assertEqual(page_two_response.context["total_registered_assets"], 23)
+        self.assertEqual(page_two_response.context["active_assets"], 20)
+        self.assertEqual(page_two_response.context["under_maintenance_assets"], 1)
+        self.assertEqual(page_two_response.context["inactive_assets"], 1)
+        self.assertEqual(page_two_response.context["retired_assets"], 1)
+
+    # IT29: Asset support request history paginates ten records and retains sorting.
+
+    def test_asset_support_history_paginates_and_retains_sorting(self):
+        requests = []
+
+        for index in range(1, 12):
+            requests.append(
+                self.create_support_request(
+                    f"PAGINATION-HISTORY-REQUEST-{index:02d}",
+                    reporter=self.staff,
+                    assigned_to=self.technician,
+                )
+            )
+
+        self.client.force_login(self.manager)
+
+        url = reverse(
+            "inventory:asset_detail",
+            args=[self.existing_asset.pk],
+        )
+
+        first_response = self.client.get(
+            url,
+            {
+                "history_sort": "priority",
+                "history_direction": "asc",
+            },
+        )
+
+        self.assertEqual(first_response.status_code, 200)
+
+        first_page = first_response.context["related_requests"]
+
+        self.assertEqual(first_page.paginator.count, 11)
+        self.assertEqual(len(first_page), 10)
+        self.assertEqual(first_page.number, 1)
+        self.assertTrue(first_page.has_next())
+
+        self.assertContains(
+            first_response,
+            "history_sort=priority&amp;history_direction=asc&amp;history_page=2#support-request-history",
+        )
+
+        second_response = self.client.get(
+            url,
+            {
+                "history_sort": "priority",
+                "history_direction": "asc",
+                "history_page": "2",
+            },
+        )
+
+        self.assertEqual(second_response.status_code, 200)
+
+        second_page = second_response.context["related_requests"]
+
+        self.assertEqual(len(second_page), 1)
+        self.assertEqual(second_page.number, 2)
+        self.assertFalse(second_page.has_next())
+
+        self.assertEqual(
+            second_page[0].pk,
+            requests[-1].pk,
+        )
+
+    # IT30: Asset support request history handles invalid page numbers.
+
+    def test_asset_support_history_handles_invalid_page_numbers(self):
+        for index in range(1, 12):
+            self.create_support_request(
+                f"INVALID-PAGE-HISTORY-REQUEST-{index:02d}",
+                reporter=self.staff,
+                assigned_to=self.technician,
+            )
+
+        self.client.force_login(self.manager)
+
+        url = reverse(
+            "inventory:asset_detail",
+            args=[self.existing_asset.pk],
+        )
+
+        # An invalid page number falls back to the first page.
+        invalid_response = self.client.get(
+            url,
+            {"history_page": "invalid"},
+        )
+
+        self.assertEqual(invalid_response.status_code, 200)
+        self.assertEqual(
+            invalid_response.context["related_requests"].number,
+            1,
+        )
+
+        # A page number beyond the available range falls back to the last page.
+        out_of_range_response = self.client.get(
+            url,
+            {"history_page": "999"},
+        )
+
+        self.assertEqual(out_of_range_response.status_code, 200)
+        self.assertEqual(
+            out_of_range_response.context["related_requests"].number,
+            2,
+        )
+        self.assertEqual(
+            len(out_of_range_response.context["related_requests"]),
+            1,
         )

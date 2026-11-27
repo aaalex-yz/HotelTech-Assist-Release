@@ -59,7 +59,10 @@ def apply_table_sorting(
             F(tie_breaker).asc(nulls_last=True),
         )
     else:
-        queryset = queryset.order_by(default_ordering)
+        queryset = queryset.order_by(
+            default_ordering,
+            F(tie_breaker).asc(nulls_last=True),
+        )
 
     sort_urls = {}
 

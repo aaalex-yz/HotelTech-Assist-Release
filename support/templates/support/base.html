@@ -23,6 +23,8 @@
           href="{% static 'support/images/favicons/favicon-16x16.png' %}">
     <link rel="apple-touch-icon"
           href="{% static 'support/images/favicons/apple-touch-icon.png' %}">
+    <link rel="manifest"
+          href="{% static 'support/images/favicons/site.webmanifest' %}">
 
     <style nonce="{{ csp_nonce }}">
         :root {
@@ -35,7 +37,7 @@
 
             --text-primary: #302823;
             --text-secondary: #766A63;
-            --text-muted: #887D76;
+            --text-muted: #6F625B;
 
             --surface: #FFFFFF;
             --surface-soft: #F6F1EC;
@@ -44,6 +46,8 @@
 
             --border: #E8DFD9;
             --border-strong: #D7C9C0;
+            --control-border: #846F64;
+            --focus-ring: #5C3328;
 
             --success-background: #EAF5EC;
             --success-text: #27643A;
@@ -57,6 +61,8 @@
             --radius-small: 7px;
             --radius-medium: 10px;
             --radius-large: 14px;
+
+            --layout-gap: 12px;
         }
 
         *,
@@ -83,39 +89,82 @@
             font-size: 14px;
             line-height: 1.55;
 
-            background: #241A17;
+            background: #E6DDD2;
             color: var(--text-primary);
         }
 
-        /* -----------------------------------------
-           Login-inspired blurred background
-        ----------------------------------------- */
+        /* Warm blurred ambient background */
 
         body::before {
             content: "";
             position: fixed;
-            inset: -80px;
-            z-index: -1;
+            inset: -100px;
+            z-index: 0;
             pointer-events: none;
 
             background:
                 radial-gradient(
-                    circle at 18% 25%,
-                    rgba(252, 231, 116, 0.22),
-                    transparent 33%
+                    ellipse 65% 60% at 50% 20%,
+                    rgba(250, 246, 240, 1) 0%,
+                    rgba(250, 246, 240, 0) 100%
                 ),
                 radial-gradient(
-                    circle at 82% 75%,
-                    rgba(130, 75, 57, 0.65),
-                    transparent 38%
+                    ellipse 45% 55% at 12% 80%,
+                    rgba(255, 255, 255, 0.75) 0%,
+                    transparent 100%
                 ),
-                linear-gradient(
-                    135deg,
-                    #241A17,
-                    #3D2821
+                radial-gradient(
+                    ellipse 55% 65% at 90% 75%,
+                    rgba(191, 164, 139, 0.55) 0%,
+                    transparent 100%
                 );
 
-            filter: blur(18px);
+            filter: blur(42px);
+            opacity: 0.95;
+            transform: scale(1.08);
+        }
+
+        /* Keep application content above the blurred backdrop */
+
+        body > .site-header,
+        body > .session-bar,
+        body > #main-content,
+        body > .site-footer-shell {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* -----------------------------------------
+           Skip navigation
+        ----------------------------------------- */
+
+        .skip-link {
+            position: absolute;
+            top: -120px;
+            left: 24px;
+            z-index: 1000;
+
+            padding: 10px 16px;
+
+            border: 2px solid var(--brand-yellow);
+            border-radius: var(--radius-small);
+
+            background: var(--brand-brown-dark);
+            color: #FFFFFF;
+
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+
+            box-shadow: 0 8px 20px rgba(36, 26, 23, 0.28);
+        }
+
+        .skip-link:focus,
+        .skip-link:focus-visible {
+            top: 16px;
+            color: #FFFFFF;
+            outline: 3px solid var(--focus-ring);
+            outline-offset: 3px;
         }
 
         /* -----------------------------------------
@@ -168,32 +217,17 @@
         }
 
         .brand-home:focus-visible {
-            outline: 3px solid var(--brand-brown);
+            outline: 3px solid var(--focus-ring);
             outline-offset: 8px;
         }
 
         .brand-logo {
             display: block;
-            width: 185px;
+            width: 250px;
             max-width: 100%;
-            max-height: 84px;
-
+            height: auto;
             object-fit: contain;
             object-position: center;
-        }
-
-        .brand-name {
-            margin: 0;
-            padding-left: 6px;
-
-            border: 0;
-
-            color: var(--brand-brown);
-            font-size: 30px;
-            font-weight: 750;
-            letter-spacing: -1.1px;
-            line-height: 1.15;
-            white-space: nowrap;
         }
 
         /* -----------------------------------------
@@ -262,6 +296,13 @@
             fill: none;
         }
 
+        .primary-nav a[aria-current="page"],
+        .primary-nav a[aria-current="location"] {
+            border-color: var(--brand-yellow);
+            background: rgba(252, 231, 116, 0.14);
+            box-shadow: inset 0 -3px 0 var(--brand-yellow);
+        }
+
         .primary-nav a:hover {
             background: var(--brand-yellow);
             border-color: var(--brand-yellow);
@@ -294,7 +335,7 @@
             gap: 14px;
 
             width: min(1380px, calc(100% - 48px));
-            margin: 12px auto 0;
+            margin: var(--layout-gap) auto 0;
             padding: 14px 24px;
 
             background: var(--surface);
@@ -376,13 +417,19 @@
         ----------------------------------------- */
 
         main {
-            flex: 1;
-
             width: min(1380px, calc(100% - 48px));
             max-width: none;
 
             margin: 0 auto;
-            padding: 32px 0 46px;
+            padding: var(--layout-gap) 0;
+        }
+
+        main:focus {
+            outline: none;
+        }
+
+        main > :last-child {
+            margin-bottom: 0;
         }
 
         h1,
@@ -406,6 +453,38 @@
             font-size: 17px;
         }
 
+        /* -----------------------------------------
+           Shared card and section headings
+        ----------------------------------------- */
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            padding-left: 12px;
+            border-left: 3px solid var(--brand-yellow);
+
+            color: var(--brand-brown);
+            font-size: 17px;
+            font-weight: 750;
+            letter-spacing: -0.2px;
+        }
+
+        .section-heading-icon {
+            display: block;
+            width: 17px;
+            height: 17px;
+            flex: 0 0 17px;
+
+            color: var(--brand-brown-light);
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            fill: none;
+        }
+
         p {
             line-height: 1.6;
         }
@@ -423,7 +502,7 @@
         ----------------------------------------- */
 
         .card {
-            margin-bottom: 22px;
+            margin-bottom: var(--layout-gap);
             padding: 25px;
 
             background: var(--surface);
@@ -526,7 +605,7 @@
         input:focus-visible,
         select:focus-visible,
         textarea:focus-visible {
-            outline: 3px solid #B88C00;
+            outline: 3px solid var(--focus-ring);
             outline-offset: 3px;
         }
 
@@ -558,7 +637,7 @@
             margin-top: 6px;
             padding: 9px 11px;
 
-            border: 1px solid var(--border-strong);
+            border: 1px solid var(--control-border);
             border-radius: var(--radius-small);
 
             background: #FFFFFF;
@@ -582,7 +661,7 @@
 
         input::placeholder,
         textarea::placeholder {
-            color: #9A908A;
+            color: var(--text-muted);
         }
 
         input:disabled,
@@ -635,10 +714,6 @@
             border-color: #EBC3BD;
             border-left-color: var(--danger-text);
             color: var(--danger-text);
-        }
-
-        .message.warning {
-            background: var(--surface-highlight);
         }
 
         /* -----------------------------------------
@@ -942,9 +1017,13 @@
            Footer
         ----------------------------------------- */
 
-        footer {
+        .site-footer-shell {
             width: min(1380px, calc(100% - 48px));
-            margin: 0 auto 24px;
+            margin: 0 auto var(--layout-gap);
+        }
+
+        .site-footer-card {
+            margin: 0;
             padding: 22px 20px;
 
             background: var(--surface);
@@ -976,11 +1055,6 @@
                 max-height: 76px;
             }
 
-            .brand-name {
-                padding-left: 6px;
-                font-size: 26px;
-            }
-
             .primary-nav {
                 gap: 5px;
                 padding: 8px 14px;
@@ -996,10 +1070,6 @@
                 align-items: flex-start;
                 flex-direction: column;
                 padding: 13px 20px;
-            }
-
-            main {
-                padding: 27px 0 38px;
             }
 
             .card {
@@ -1027,19 +1097,19 @@
         }
 
         @media (max-width: 520px) {
+            .skip-link {
+                left: 12px;
+            }
+
             .site-header,
             .session-bar,
             main,
-            footer {
+            .site-footer-shell {
                 width: calc(100% - 24px);
             }
 
             .site-header {
                 margin-top: 12px;
-            }
-
-            .session-bar {
-                margin-top: 8px;
             }
 
             .brand-bar {
@@ -1054,12 +1124,6 @@
             .brand-logo {
                 width: 135px;
                 max-height: 62px;
-            }
-
-            .brand-name {
-                padding-left: 4px;
-                font-size: 22px;
-                letter-spacing: -0.6px;
             }
 
             .primary-nav {
@@ -1083,14 +1147,6 @@
             .session-info {
                 gap: 5px 8px;
                 font-size: 13px;
-            }
-
-            main {
-                padding: 20px 0 32px;
-            }
-
-            footer {
-                margin-bottom: 12px;
             }
 
             .card {
@@ -1129,12 +1185,6 @@
                 max-height: 65px;
             }
 
-            .brand-name {
-                padding: 0;
-                border: 0;
-                font-size: 23px;
-            }
-
             .brand-bar {
                 min-height: 135px;
             }
@@ -1157,6 +1207,10 @@
 
 <body>
 
+<a class="skip-link" href="#main-content">
+    Skip to main content
+</a>
+
 <header class="site-header">
 
     <div class="brand-bar">
@@ -1167,36 +1221,28 @@
             aria-label="HotelTech Assist home"
         >
             <img
-                src="{% static 'support/images/brand/hoteltech-assist-logo.png' %}"
-                alt=""
+                src="{% static 'support/images/brand/hoteltech-assist-logo.webp' %}"
+                alt="HotelTech Assist"
                 class="brand-logo"
+                width="2000"
+                height="600"
             >
 
-            <span class="brand-name">
-                HotelTech Assist
-            </span>
         </a>
 
     </div>
 
     {% if user.is_authenticated %}
-        <div class="primary-nav-shell">
+        {% with current_url=request.resolver_match.url_name current_namespace=request.resolver_match.namespace %}
+            <div class="primary-nav-shell">
 
-            <nav class="primary-nav" aria-label="Primary navigation">
+                <nav class="primary-nav" aria-label="Primary navigation">
 
-                {% if user.is_superuser %}
-                    <a href="{% url 'support:management_dashboard' %}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <rect x="3" y="3" width="8" height="8" rx="1"></rect>
-                            <rect x="14" y="3" width="7" height="5" rx="1"></rect>
-                            <rect x="14" y="11" width="7" height="10" rx="1"></rect>
-                            <rect x="3" y="14" width="8" height="7" rx="1"></rect>
-                        </svg>
-                        Management Dashboard
-                    </a>
-                {% elif user.role %}
-                    {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
-                        <a href="{% url 'support:management_dashboard' %}">
+                    {% if user.is_superuser %}
+                        <a
+                            href="{% url 'support:management_dashboard' %}"
+                            {% if current_url == "management_dashboard" %}aria-current="page"{% endif %}
+                        >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <rect x="3" y="3" width="8" height="8" rx="1"></rect>
                                 <rect x="14" y="3" width="7" height="5" rx="1"></rect>
@@ -1205,67 +1251,112 @@
                             </svg>
                             Management Dashboard
                         </a>
+                    {% elif user.role %}
+                        {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+                            <a
+                                href="{% url 'support:management_dashboard' %}"
+                                {% if current_url == "management_dashboard" %}aria-current="page"{% endif %}
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="3" y="3" width="8" height="8" rx="1"></rect>
+                                    <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                                    <rect x="14" y="11" width="7" height="10" rx="1"></rect>
+                                    <rect x="3" y="14" width="8" height="7" rx="1"></rect>
+                                </svg>
+                                Management Dashboard
+                            </a>
+                        {% endif %}
                     {% endif %}
-                {% endif %}
 
-                <a href="{% url 'support:request_list' %}">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"></path>
-                        <path d="M9 2h6v4H9z"></path>
-                        <path d="M8 11h8M8 15h8M8 19h5"></path>
-                    </svg>
-                    Support Requests
-                </a>
-
-                <a href="{% url 'support:create_request' %}">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"></circle>
-                        <path d="M12 8v8M8 12h8"></path>
-                    </svg>
-                    New Request
-                </a>
-
-                <a href="{% url 'inventory:asset_list' %}">
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                        <rect x="3" y="3" width="18" height="14" rx="2"></rect>
-                        <path d="M8 21h8M12 17v4"></path>
-                    </svg>
-                    Assets
-                </a>
-
-                {% if user.is_superuser %}
-                    <a href="{% url 'security_dashboard' %}">
+                    <a
+                        href="{% url 'support:request_list' %}"
+                        {% if current_url == "request_list" %}
+                            aria-current="page"
+                        {% elif current_url == "request_detail" or current_url == "update_request_status" or current_url == "update_request_priority" or current_url == "assign_request" or current_url == "add_request_comment" %}
+                            aria-current="location"
+                        {% endif %}
+                    >
                         <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
-                            <path d="m9 12 2 2 4-4"></path>
+                            <path d="M8 4H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3"></path>
+                            <path d="M9 2h6v4H9z"></path>
+                            <path d="M8 11h8M8 15h8M8 19h5"></path>
                         </svg>
-                        Account Security
+                        Support Requests
                     </a>
-                {% elif user.role %}
-                    {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
-                        <a href="{% url 'security_dashboard' %}">
+
+                    <a
+                        href="{% url 'support:create_request' %}"
+                        {% if current_url == "create_request" %}aria-current="page"{% endif %}
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 8v8M8 12h8"></path>
+                        </svg>
+                        New Request
+                    </a>
+
+                    <a
+                        href="{% url 'inventory:asset_list' %}"
+                        {% if current_url == "asset_list" %}
+                            aria-current="page"
+                        {% elif current_url == "asset_detail" or current_url == "asset_create" or current_url == "asset_update" or current_url == "asset_status_update" %}
+                            aria-current="location"
+                        {% endif %}
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="14" rx="2"></rect>
+                            <path d="M8 21h8M12 17v4"></path>
+                        </svg>
+                        Assets Dashboard
+                    </a>
+
+                    {% if user.is_superuser %}
+                        <a
+                            href="{% url 'security_dashboard' %}"
+                            {% if current_url == "security_dashboard" %}aria-current="page"{% endif %}
+                        >
                             <svg viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
                                 <path d="m9 12 2 2 4-4"></path>
                             </svg>
                             Account Security
                         </a>
+                    {% elif user.role %}
+                        {% if user.role.role_name == "Manager" or user.role.role_name == "Administrator" %}
+                            <a
+                                href="{% url 'security_dashboard' %}"
+                                {% if current_url == "security_dashboard" %}aria-current="page"{% endif %}
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"></path>
+                                    <path d="m9 12 2 2 4-4"></path>
+                                </svg>
+                                Account Security
+                            </a>
+                        {% endif %}
                     {% endif %}
-                {% endif %}
 
-                {% if user.is_staff %}
-                    <a href="{% url 'admin:index' %}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <circle cx="12" cy="12" r="3"></circle>
-                            <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2z"></path>
-                        </svg>
-                        Administration
-                    </a>
-                {% endif %}
+                    {% if user.is_staff %}
+                        <a
+                            href="{% url 'admin:index' %}"
+                            {% if current_namespace == "admin" and current_url == "index" %}
+                                aria-current="page"
+                            {% elif current_namespace == "admin" %}
+                                aria-current="location"
+                            {% endif %}
+                        >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.6-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.6 1.4 2.4-1.4 1.1a7 7 0 0 1 0 2z"></path>
+                            </svg>
+                            Administration
+                        </a>
+                    {% endif %}
 
-            </nav>
+                </nav>
 
-        </div>
+            </div>
+        {% endwith %}
     {% endif %}
 
 </header>
@@ -1326,11 +1417,16 @@
     </div>
 {% endif %}
 
-<main>
+<main id="main-content" tabindex="-1">
 
     {% if messages %}
         {% for message in messages %}
-            <div class="message {{ message.tags }}">
+            <div class="message {{ message.tags }}"
+                 {% if message.tags == "error" %}
+                     role="alert"
+                 {% else %}
+                     role="status"
+                 {% endif %}>
                 {{ message }}
             </div>
         {% endfor %}
@@ -1340,9 +1436,13 @@
 
 </main>
 
-<footer>
-    HotelTech Assist | Internal Technology Support Prototype
-</footer>
+<div class="site-footer-shell">
+
+    <footer class="site-footer-card">
+        HotelTech Assist | Internal Technology Support Prototype
+    </footer>
+
+</div>
 
 </body>
 </html>

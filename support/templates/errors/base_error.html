@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#5C3328">
+    <meta
+        name="description"
+        content="{% block meta_description %}HotelTech Assist internal technology support prototype for managing hotel technology assets and support requests.{% endblock %}"
+    >
 
     <title>{% block title %}HotelTech Assist{% endblock %}</title>
 
@@ -13,15 +17,35 @@
         type="image/x-icon"
         href="{% static 'support/images/favicons/favicon.ico' %}"
     >
+    <link
+        rel="icon"
+        type="image/png"
+        sizes="32x32"
+        href="{% static 'support/images/favicons/favicon-32x32.png' %}"
+    >
+    <link
+        rel="icon"
+        type="image/png"
+        sizes="16x16"
+        href="{% static 'support/images/favicons/favicon-16x16.png' %}"
+    >
+    <link
+        rel="apple-touch-icon"
+        href="{% static 'support/images/favicons/apple-touch-icon.png' %}"
+    >
+    <link
+        rel="manifest"
+        href="{% static 'support/images/favicons/site.webmanifest' %}"
+    >
 
     <style nonce="{{ csp_nonce }}">
         :root {
             --brand-brown: #5C3328;
             --brand-brown-dark: #42231C;
             --brand-yellow: #FCE774;
+            --focus-ring: #5C3328;
             --text-primary: #302823;
             --text-secondary: #766A63;
-            --border: #E8DFD9;
             --surface: #FFFFFF;
         }
 
@@ -33,6 +57,7 @@
 
         body {
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             position: relative;
@@ -103,17 +128,26 @@
         }
 
         .error-brand {
-            display: inline-flex;
+            display: flex;
             align-items: center;
-            margin-bottom: 45px;
+            justify-content: center;
+            align-self: center;
+            margin-bottom: 42px;
+            border-radius: 8px;
+        }
+
+        .error-brand:focus-visible {
+            outline: 3px solid var(--focus-ring);
+            outline-offset: 6px;
         }
 
         .error-brand img {
             display: block;
-            width: 195px;
+            width: 300px;
             max-width: 100%;
-            max-height: 70px;
+            max-height: 90px;
             object-fit: contain;
+            object-position: center;
         }
 
         .error-code {
@@ -210,8 +244,8 @@
         }
 
         .error-button:focus-visible {
-            outline: 3px solid var(--brand-yellow);
-            outline-offset: 4px;
+            outline: 3px solid var(--focus-ring);
+            outline-offset: 3px;
         }
 
         .error-button svg {
@@ -229,8 +263,8 @@
             margin-top: auto;
             padding-top: 48px;
 
-            color: #99918C;
-            font-size: 11px;
+            color: #5F534D;
+            font-size: 12px;
         }
 
         .error-illustration {
@@ -304,6 +338,10 @@
                 padding: 30px 23px;
             }
 
+            .error-brand img {
+                width: 260px;
+            }
+
             .error-content h1 {
                 font-size: 30px;
             }
@@ -346,8 +384,11 @@
            href="{% url 'support:request_list' %}"
            aria-label="HotelTech Assist home">
             <img
-                src="{% static 'support/images/brand/hoteltech-assist-logo.png' %}"
-                alt="HotelTech Assist"
+                src="{% static 'support/images/brand/hoteltech-assist-logo.webp' %}"
+                alt="HotelTech Assist logo"
+                class="brand-logo"
+                width="84"
+                height="84"
             >
         </a>
 
@@ -384,7 +425,7 @@
         </div>
 
         <footer class="error-footer">
-            HotelTech Assist | Internal Technology Support
+            HotelTech Assist | Internal Technology Support Prototype
         </footer>
 
     </section>

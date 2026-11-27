@@ -1,5 +1,8 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Role, User
 from accounts.permissions import Roles
@@ -309,8 +312,7 @@ class ManagementDashboardTests(TestCase):
                     "Dashboard testing: investigation started.",
                 )
 
-    # DT02: Staff and Technicians cannot access
-    # the management dashboard.
+    # DT02: Staff and Technicians cannot access the management dashboard.
 
     def test_staff_and_technicians_are_denied_dashboard_access(self):
 
@@ -346,8 +348,7 @@ class ManagementDashboardTests(TestCase):
                     403,
                 )
 
-    # DT03: Anonymous users must authenticate
-    # before accessing the management dashboard.
+    # DT03: Anonymous users must authenticate before accessing the management dashboard.
 
     def test_anonymous_users_are_redirected_to_login(self):
 
@@ -362,8 +363,7 @@ class ManagementDashboardTests(TestCase):
             response.url,
         )
 
-    # DT04: Repeated incident reporting identifies assets
-    # with multiple incidents and counts active statuses correctly.
+    # DT04: Repeated incident reporting identifies assets with multiple incidents and counts active statuses correctly.
 
     def test_repeated_asset_incidents_are_aggregated_correctly(self):
 
@@ -469,8 +469,7 @@ class ManagementDashboardTests(TestCase):
             "Not linked",
         )
 
-    # DT05: Repeated asset incident results are paginated
-    # without losing access to additional matching assets.
+    # DT05: Repeated asset incident results are paginated without losing access to additional matching assets.
 
     def test_repeated_asset_incidents_are_paginated(self):
 
@@ -695,4 +694,251 @@ class ManagementDashboardTests(TestCase):
         self.assertEqual(
             response.context["recent_activity_sorting"]["sort_by"],
             "activity",
+        )
+
+    # DT07: Recent Support Requests displays and sorts reporters correctly.
+
+    def test_dashboard_recent_requests_display_and_sort_reporters(self):
+
+        self.create_request(
+            description="Reporter test: manager submission.",
+            reporter=self.manager,
+            assigned_to=None,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        self.create_request(
+            description="Reporter test: administrator submission.",
+            reporter=self.admin,
+            assigned_to=None,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        self.create_request(
+            description="Reporter test: staff submission.",
+            reporter=self.staff,
+            assigned_to=None,
+            asset=self.active_asset,
+            location=self.front_desk,
+            priority=SupportRequest.Priority.MEDIUM,
+            status=SupportRequest.Status.OPEN,
+        )
+
+        url = reverse("support:management_dashboard")
+
+        # Both roles must see You for their own submission.
+        for user, other_user in (
+            (self.manager, self.admin),
+            (self.admin, self.manager),
+        ):
+            self.client.force_login(user)
+
+            response = self.client.get(url)
+
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, "Reporter")
+            self.assertContains(response, "You")
+
+            self.assertContains(
+                response,
+                self.staff.username,
+            )
+
+            self.assertContains(
+                response,
+                other_user.username,
+            )
+
+            # Ascending reporter order.
+            ascending_response = self.client.get(
+                url,
+                {
+                    "rr_sort": "reporter",
+                    "rr_direction": "asc",
+                },
+            )
+
+            self.assertEqual(
+                ascending_response.status_code,
+                200,
+            )
+
+            ascending_reporters = [
+                item.reporter.username
+                for item in ascending_response.context["recent_requests"]
+            ]
+
+            self.assertEqual(
+                ascending_reporters,
+                [
+                    "dashboard_admin",
+                    "dashboard_manager",
+                    "dashboard_staff",
+                ],
+            )
+
+            self.assertEqual(
+                ascending_response.context[
+                    "recent_request_sorting"
+                ]["sort_by"],
+                "reporter",
+            )
+
+            # Descending reporter order.
+            descending_response = self.client.get(
+                url,
+                {
+                    "rr_sort": "reporter",
+                    "rr_direction": "desc",
+                },
+            )
+
+            self.assertEqual(
+                descending_response.status_code,
+                200,
+            )
+
+            descending_reporters = [
+                item.reporter.username
+                for item in descending_response.context["recent_requests"]
+            ]
+
+            self.assertEqual(
+                descending_reporters,
+                [
+                    "dashboard_staff",
+                    "dashboard_manager",
+                    "dashboard_admin",
+                ],
+            )
+
+    # DT08: Recent Support Requests selects the latest eight submissions and supports chronological sorting.
+
+    def test_dashboard_recent_requests_sort_by_submission_timestamp(self):
+        base_timestamp = timezone.now() - timedelta(days=10)
+
+        created_requests = []
+
+        for index in range(10):
+            support_request = self.create_request(
+                description=f"Dashboard timestamp fixture {index:02d}.",
+                reporter=self.staff,
+                assigned_to=None,
+                asset=self.active_asset,
+                location=self.front_desk,
+                priority=SupportRequest.Priority.MEDIUM,
+                status=SupportRequest.Status.OPEN,
+            )
+
+            created_requests.append(support_request)
+
+            if index == 0:
+                timestamp = None
+            else:
+                timestamp = base_timestamp + timedelta(
+                    days=index
+                )
+
+            SupportRequest.objects.filter(
+                pk=support_request.pk
+            ).update(created_at=timestamp)
+
+        self.client.force_login(self.manager)
+
+        url = reverse("support:management_dashboard")
+
+        # Default ordering selects the eight latest dated requests.
+        default_response = self.client.get(url)
+
+        self.assertEqual(default_response.status_code, 200)
+
+        default_requests = list(
+            default_response.context["recent_requests"]
+        )
+
+        self.assertEqual(len(default_requests), 8)
+
+        self.assertEqual(
+            [item.pk for item in default_requests],
+            [
+                created_requests[index].pk
+                for index in range(9, 1, -1)
+            ],
+        )
+
+        # The two oldest records, including the undated record,
+        # must not displace more recent dated submissions.
+        default_ids = {
+            item.pk for item in default_requests
+        }
+
+        self.assertNotIn(created_requests[0].pk, default_ids)
+        self.assertNotIn(created_requests[1].pk, default_ids)
+
+        # Ascending chronological sorting within the selected eight.
+        ascending_response = self.client.get(
+            url,
+            {
+                "rr_sort": "request",
+                "rr_direction": "asc",
+            },
+        )
+
+        self.assertEqual(ascending_response.status_code, 200)
+
+        ascending_requests = list(
+            ascending_response.context["recent_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in ascending_requests],
+            [
+                created_requests[index].pk
+                for index in range(2, 10)
+            ],
+        )
+
+        self.assertEqual(
+            ascending_response.context[
+                "recent_request_sorting"
+            ]["sort_by"],
+            "request",
+        )
+
+        # Descending chronological sorting.
+        descending_response = self.client.get(
+            url,
+            {
+                "rr_sort": "request",
+                "rr_direction": "desc",
+            },
+        )
+
+        self.assertEqual(descending_response.status_code, 200)
+
+        descending_requests = list(
+            descending_response.context["recent_requests"]
+        )
+
+        self.assertEqual(
+            [item.pk for item in descending_requests],
+            [
+                created_requests[index].pk
+                for index in range(9, 1, -1)
+            ],
+        )
+
+        expected_timestamp = timezone.localtime(
+            base_timestamp + timedelta(days=9)
+        ).strftime("%d %b %Y, %H:%M")
+
+        self.assertContains(
+            descending_response,
+            expected_timestamp,
         )

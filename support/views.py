@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -6,6 +8,7 @@ from django.db import transaction
 from django.db.models import (
     Case,
     Count,
+    F,
     IntegerField,
     Q,
     Subquery,
@@ -13,7 +16,9 @@ from django.db.models import (
     When,
 )
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
+from accounts.models import User
 from accounts.permissions import Roles, role_required, user_has_role
 from config.table_sorting import (
     apply_table_sorting,
@@ -23,6 +28,7 @@ from inventory.models import Asset
 from .forms import (
     ActivityForm,
     AssignTechnicianForm,
+    PriorityUpdateForm,
     StatusUpdateForm,
     SupportRequestForm,
 )
@@ -57,6 +63,13 @@ MANAGER_TRANSITIONS = {
 
 
 def permitted_status_transitions(user, current_status):
+    """
+    Return the status transitions permitted for the user's role.
+
+    Managers and Administrators can reopen resolved requests and close
+    them. Technicians can perform the transitions defined in
+    TECHNICIAN_TRANSITIONS. Other roles cannot change request status.
+    """
     if user_has_role(
         user,
         Roles.MANAGER,
@@ -71,7 +84,13 @@ def permitted_status_transitions(user, current_status):
 
 
 def visible_requests(user):
-    """Return support requests visible to the current user."""
+    """
+    Return the support requests accessible to the user's organisational role.
+
+    Managers and Administrators can view all requests. Technicians can view
+    requests assigned to them, while Staff can view requests they reported.
+    Users without an authorised role are denied access.
+    """
 
     if user_has_role(
         user,
@@ -279,7 +298,7 @@ def management_dashboard(request):
     # ---------------------------------------------------------
 
     recent_request_ids = (
-        requests.order_by("-id")
+        requests.order_by(F("created_at").desc(nulls_last=True), "-id")
         .values("pk")[:8]
     )
 
@@ -291,15 +310,18 @@ def management_dashboard(request):
             "location",
             "asset",
             "assigned_to",
+            "reporter",
         )
     )
 
     recent_request_options = {
+        "request": "created_at",
         "location": "location__location_code",
         "asset": "asset__asset_tag",
         "priority": priority_order,
         "status": status_order,
         "technician": "assigned_to__username",
+        "reporter": "reporter__username",
     }
 
     recent_requests, recent_request_sorting = (
@@ -309,7 +331,7 @@ def management_dashboard(request):
             recent_request_options,
             sort_parameter="rr_sort",
             direction_parameter="rr_direction",
-            default_ordering="-id",
+            default_ordering=F("created_at").desc(nulls_last=True),
             tie_breaker="id",
             page_parameter="rr_page",
             anchor="recent-requests",
@@ -427,18 +449,20 @@ def request_list(request):
     )
 
     sort_options = {
+        "request": "created_at",
         "location": "location__location_code",
         "asset": "asset__asset_tag",
         "priority": priority_order,
         "status": status_order,
         "technician": "assigned_to__username",
+        "reporter": "reporter__username",
     }
 
     requests, sorting_context = apply_table_sorting(
         requests,
         request,
         sort_options,
-        default_ordering="-id",
+        default_ordering=F("created_at").desc(nulls_last=True),
         tie_breaker="id",
         page_parameter="page",
         anchor="support-request-results",
@@ -466,7 +490,13 @@ def request_list(request):
         },
     )
 
-@login_required
+
+@role_required(
+    Roles.STAFF,
+    Roles.TECHNICIAN,
+    Roles.MANAGER,
+    Roles.ADMINISTRATOR,
+)
 def create_request(request):
     if request.method == "POST":
         form = SupportRequestForm(request.POST)
@@ -497,10 +527,25 @@ def create_request(request):
     else:
         form = SupportRequestForm()
 
+    assets_by_location = defaultdict(list)
+    for asset in Asset.objects.filter(
+        asset_status=Asset.AssetStatus.ACTIVE
+    ).order_by("asset_tag"):
+        if asset.location_id:
+            assets_by_location[str(asset.location_id)].append(
+                {
+                    "id": str(asset.pk),
+                    "label": str(asset),
+                }
+            )
+
     return render(
         request,
         "support/request_form.html",
-        {"form": form},
+        {
+            "form": form,
+            "assets_by_location": dict(assets_by_location),
+        },
     )
 
 
@@ -524,6 +569,28 @@ def request_detail(request, pk):
 
     activity_form = ActivityForm()
 
+    can_manage_requests = user_has_role(
+        request.user,
+        Roles.MANAGER,
+        Roles.ADMINISTRATOR,
+    )
+    can_add_activity = user_has_role(
+        request.user,
+        Roles.TECHNICIAN,
+        Roles.MANAGER,
+        Roles.ADMINISTRATOR,
+    )
+    can_update_priority = (
+        can_add_activity
+        and support_request.status != SupportRequest.Status.CLOSED
+    )
+    can_update_status = bool(
+        permitted_status_transitions(
+            request.user,
+            support_request.status,
+        )
+    )
+
     return render(
         request,
         "support/request_detail.html",
@@ -531,6 +598,10 @@ def request_detail(request, pk):
             "support_request": support_request,
             "activities": activities,
             "activity_form": activity_form,
+            "can_manage_requests": can_manage_requests,
+            "can_update_priority": can_update_priority,
+            "can_update_status": can_update_status,
+            "can_add_activity": can_add_activity,
         },
     )
 
@@ -552,13 +623,59 @@ def assign_technician(request, pk):
             technician = form.cleaned_data["technician"]
 
             with transaction.atomic():
-                support_request.assigned_to = technician
-                support_request.save(
+                locked_request = get_object_or_404(
+                    SupportRequest.objects.select_for_update(),
+                    pk=pk,
+                )
+
+                # Revalidate the selected technician against current data.
+                if technician is not None:
+                    technician_is_valid = (
+                        User.objects.filter(
+                            pk=technician.pk,
+                            role__role_name=Roles.TECHNICIAN,
+                            is_active=True,
+                        ).exists()
+                    )
+
+                    if not technician_is_valid:
+                        form.add_error(
+                            "technician",
+                            "The selected technician is no longer active "
+                            "or authorised.",
+                        )
+                        return render(
+                            request,
+                            "support/assign_technician.html",
+                            {
+                                "form": form,
+                                "support_request": locked_request,
+                            },
+                        )
+
+                previous_technician_id = locked_request.assigned_to_id
+                new_technician_id = (
+                    technician.pk if technician else None
+                )
+
+                # Do not create activity for an unchanged assignment.
+                if previous_technician_id == new_technician_id:
+                    messages.info(
+                        request,
+                        "The selected technician is already assigned.",
+                    )
+                    return redirect(
+                        "support:request_detail",
+                        pk=pk,
+                    )
+
+                locked_request.assigned_to = technician
+                locked_request.save(
                     update_fields=["assigned_to"]
                 )
 
                 RequestActivity.objects.create(
-                    request=support_request,
+                    request=locked_request,
                     user=request.user,
                     activity_type="ASSIGNED",
                     details=(
@@ -586,6 +703,137 @@ def assign_technician(request, pk):
     return render(
         request,
         "support/assign_technician.html",
+        {
+            "form": form,
+            "support_request": support_request,
+        },
+    )
+
+
+@login_required
+def update_request_priority(request, pk):
+    support_request = get_object_or_404(
+        visible_requests(request.user),
+        pk=pk,
+    )
+
+    if not user_has_role(
+        request.user,
+        Roles.TECHNICIAN,
+        Roles.MANAGER,
+        Roles.ADMINISTRATOR,
+    ):
+        raise PermissionDenied(
+            "You cannot update this request's priority."
+        )
+
+    if support_request.status == SupportRequest.Status.CLOSED:
+        messages.error(
+            request,
+            "Priority cannot be changed for a closed request.",
+        )
+
+        return redirect(
+            "support:request_detail",
+            pk=pk,
+        )
+
+    if request.method == "POST":
+        form = PriorityUpdateForm(request.POST)
+
+        if form.is_valid():
+            new_priority = form.cleaned_data["priority"]
+            details = form.cleaned_data["details"]
+
+            with transaction.atomic():
+                locked_request = (
+                    SupportRequest.objects
+                    .select_for_update()
+                    .get(pk=pk)
+                )
+
+                # Recheck technician assignment in case it changed
+                # after the request was initially retrieved.
+                if (
+                    user_has_role(request.user, Roles.TECHNICIAN)
+                    and locked_request.assigned_to_id != request.user.pk
+                ):
+                    raise PermissionDenied(
+                        "This request is no longer assigned to you."
+                    )
+
+                # Recheck the latest request status.
+                if locked_request.status == SupportRequest.Status.CLOSED:
+                    messages.error(
+                        request,
+                        "Priority cannot be changed for a closed request.",
+                    )
+
+                    return redirect(
+                        "support:request_detail",
+                        pk=pk,
+                    )
+
+                previous_priority = locked_request.priority
+
+                # Avoid creating unnecessary activity records.
+                if new_priority == previous_priority:
+                    messages.info(
+                        request,
+                        "The selected priority is already assigned.",
+                    )
+
+                    return redirect(
+                        "support:request_detail",
+                        pk=pk,
+                    )
+
+                previous_priority_display = (
+                    locked_request.get_priority_display()
+                )
+
+                locked_request.priority = new_priority
+
+                new_priority_display = (
+                    locked_request.get_priority_display()
+                )
+
+                locked_request.save(
+                    update_fields=["priority"]
+                )
+
+                RequestActivity.objects.create(
+                    request=locked_request,
+                    user=request.user,
+                    activity_type="PRIORITY_UPDATED",
+                    details=(
+                        f"Priority changed from "
+                        f"{previous_priority_display} "
+                        f"to {new_priority_display}. "
+                        f"Reason: {details}"
+                    ),
+                )
+
+            messages.success(
+                request,
+                "Request priority updated successfully.",
+            )
+
+            return redirect(
+                "support:request_detail",
+                pk=pk,
+            )
+
+    else:
+        form = PriorityUpdateForm(
+            initial={
+                "priority": support_request.priority,
+            }
+        )
+
+    return render(
+        request,
+        "support/update_priority.html",
         {
             "form": form,
             "support_request": support_request,
@@ -712,6 +960,7 @@ def update_request_status(request, pk):
 
 
 @login_required
+@require_POST
 def add_activity(request, pk):
     support_request = get_object_or_404(
         visible_requests(request.user),
@@ -728,20 +977,25 @@ def add_activity(request, pk):
             "You cannot add activity to this request."
         )
 
-    if request.method == "POST":
-        form = ActivityForm(request.POST)
+    form = ActivityForm(request.POST)
 
-        if form.is_valid():
-            activity = form.save(commit=False)
-            activity.request = support_request
-            activity.user = request.user
-            activity.activity_type = "NOTE"
-            activity.save()
+    if form.is_valid():
+        activity = form.save(commit=False)
+        activity.request = support_request
+        activity.user = request.user
+        activity.activity_type = "NOTE"
+        activity.save()
 
-            messages.success(
-                request,
-                "Activity recorded successfully.",
-            )
+        messages.success(
+            request,
+            "Activity recorded successfully.",
+        )
+    else:
+        messages.error(
+            request,
+            "Activity could not be recorded. Please check the "
+            "submitted information and try again.",
+        )
 
     return redirect(
         "support:request_detail",

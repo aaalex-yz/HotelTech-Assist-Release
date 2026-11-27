@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 from inventory.models import Asset, Location
 
@@ -59,6 +60,12 @@ class SupportRequest(models.Model):
     )
 
     description = models.TextField()
+
+    created_at = models.DateTimeField(
+        default=timezone.now,
+        editable=False,
+        null=True,
+    )
 
     def __str__(self):
         return f"Request #{self.pk} - {self.get_status_display()}"

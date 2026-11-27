@@ -1,10 +1,8 @@
-
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from accounts.models import Role
-from inventory.models import Location, AssetCategory
 from accounts.models import Department, Role
+from inventory.models import AssetCategory, Location
 
 
 class Command(BaseCommand):
@@ -100,7 +98,7 @@ class Command(BaseCommand):
                 role_name=role_name,
                 defaults={"description": description},
             )
-        
+
         for department_name, contact_email, description in departments:
             Department.objects.update_or_create(
                 department_name=department_name,

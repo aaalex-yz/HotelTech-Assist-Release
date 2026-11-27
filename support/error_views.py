@@ -39,3 +39,28 @@ def server_error(request):
         "errors/500.html",
         status=500,
     )
+
+
+# Preview routes for development, Lighthouse audits, and UI testing.
+# These intentionally return HTTP 200 so auditing tools can analyze them.
+
+
+def preview_403(request):
+    return render(
+        request,
+        "errors/403.html",
+    )
+
+
+def preview_404(request):
+    return render(
+        request,
+        "errors/404.html",
+    )
+
+
+def preview_500(request):
+    return render(
+        request,
+        "errors/500.html",
+    )
