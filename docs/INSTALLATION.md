@@ -31,24 +31,15 @@ The application uses PostgreSQL. SQLite is not configured as a supported applica
 
 ## 3. Obtain the source code
 
-Use GitHub Desktop to clone the repository, or run the following commands in PowerShell. If the repository is private, the GitHub account used to clone it must have access.
-
-The values below currently point to the private development repository and its active working branch. They are deliberately defined separately so they can be replaced when the sanitised public repository is created.
+Use GitHub Desktop to clone the repository, or run the following commands in PowerShell:
 
 ```powershell
-# Current private development repository.
 $RepositoryUrl = "https://github.com/aaalex-yz/HotelTech-Assist.git"
-$RepositoryBranch = "feature/request-priority-updates"
-
-# PUBLIC RELEASE PLACEHOLDERS:
-# Replace $RepositoryUrl with <PUBLIC_REPOSITORY_URL>.
-# Replace $RepositoryBranch with <PUBLIC_DEFAULT_BRANCH>.
+$RepositoryBranch = "master"
 
 git clone --branch $RepositoryBranch --single-branch $RepositoryUrl
 Set-Location HotelTech-Assist
 ```
-
-**Before publishing the separate public copy:** update `$RepositoryUrl` to the new repository's HTTPS clone URL and `$RepositoryBranch` to its selected default branch. If the public repository uses a different directory name, update the `Set-Location` command as well. Remove this public-release reminder once those values have been replaced and verified.
 
 Run the remaining commands from the project root, the directory containing `manage.py` and `requirements.txt`.
 
@@ -121,19 +112,16 @@ First, generate a Django secret key from the activated virtual environment:
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-Create a file named `.env` beside `manage.py`. Add the following settings, replacing the example values with your own local credentials and the generated secret key:
+Copy the provided example environment file to `.env` beside `manage.py`:
 
-```dotenv
-DJANGO_SECRET_KEY=replace-with-the-generated-django-secret-key
-
-DB_NAME=hoteltech_assist
-DB_USER=hoteltech_user
-DB_PASSWORD="replace-with-your-postgresql-role-password"
-DB_HOST=127.0.0.1
-DB_PORT=5432
-
-ALLOWED_HOSTS=127.0.0.1,localhost
+```powershell
+Copy-Item .env.example .env
 ```
+
+Open `.env` and replace the placeholder values with your local settings:
+
+- `DJANGO_SECRET_KEY`: paste the newly generated Django secret key.
+- `DB_PASSWORD`: enter the password assigned to the `hoteltech_user` PostgreSQL role in Section 5.
 
 Save the file as `.env`, not `.env.txt`.
 
@@ -250,14 +238,16 @@ Press `Ctrl+C` in the PowerShell window to stop the server.
 
 ### Password reset emails in development
 
-The application uses Django's console email backend for local development. When a password-reset request is submitted, the email is not delivered to an external mailbox. Instead, its contents, including the password-reset link, are printed in the terminal running the Django development server.
+The application uses Django's console email backend for local development. Password-reset emails are not delivered to an external mailbox. Instead, their contents, including the password-reset link, are printed in the terminal running the Django development server.
 
 To test a password reset:
 
 1. Start the development server.
 2. Open the password-reset page.
-3. Submit the email address associated with the account.
+3. Enter the address stored in the account's **Email** field.
 4. Check the development server terminal for the generated email and reset link.
+
+**Important:** The password-reset form uses the standard `email` field inherited from Django's user model. It does not use the additional `work_email` field. If an account has different values for these fields, enter the value stored in `email`.
 
 This configuration is intended for development and demonstration only. It does not provide production email delivery.
 
