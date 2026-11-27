@@ -98,7 +98,7 @@ class Command(BaseCommand):
                 role_name=role_name,
                 defaults={"description": description},
             )
-        
+
         for department_name, contact_email, description in departments:
             Department.objects.update_or_create(
                 department_name=department_name,

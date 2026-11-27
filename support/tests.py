@@ -13,6 +13,7 @@ from accounts.permissions import Roles
 from inventory.models import Asset, AssetCategory, Location
 
 from .models import RequestActivity, SupportRequest
+from .views import permitted_status_transitions
 
 
 class SupportWorkflowTests(TestCase):
@@ -1545,3 +1546,242 @@ class SupportWorkflowTests(TestCase):
             support_request.activities.count(),
             activity_count,
         )
+
+    # TC38: Assigned Technician can successfully submit an activity note.
+
+    def test_assigned_technician_can_submit_activity_note(self):
+        support_request = self.create_request(
+            assigned_to=self.technician
+        )
+
+        activity_details = (
+            "Checked the workstation and identified "
+            "a network connectivity issue."
+        )
+
+        self.client.force_login(self.technician)
+
+        response = self.client.post(
+            reverse(
+                "support:add_activity",
+                args=[support_request.pk],
+            ),
+            {"details": activity_details},
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        activity = support_request.activities.get(
+            activity_type="NOTE"
+        )
+
+        self.assertEqual(activity.user, self.technician)
+        self.assertEqual(activity.request, support_request)
+        self.assertEqual(activity.details, activity_details)
+
+    # TC39: All authorised non-Staff roles can submit support requests.
+
+    def test_technician_manager_and_admin_can_submit_requests(self):
+        authorised_users = (
+            self.technician,
+            self.manager,
+            self.admin,
+        )
+
+        for user in authorised_users:
+            with self.subTest(role=user.role.role_name):
+                self.client.force_login(user)
+
+                response = self.client.post(
+                    reverse("support:create_request"),
+                    {
+                        "location": self.front_desk.pk,
+                        "asset": self.asset.pk,
+                        "priority": "HIGH",
+                        "description": (
+                            f"Request submitted by {user.username}."
+                        ),
+                    },
+                )
+
+                self.assertEqual(response.status_code, 302)
+
+                support_request = SupportRequest.objects.get(
+                    reporter=user,
+                )
+
+                self.assertEqual(
+                    support_request.status,
+                    SupportRequest.Status.OPEN,
+                )
+                self.assertIsNone(support_request.assigned_to)
+
+                self.assertTrue(
+                    support_request.activities.filter(
+                        activity_type="CREATED",
+                        user=user,
+                    ).exists()
+                )
+
+    # TC40: Administrator can assign a technician to a request.
+
+    def test_administrator_can_assign_technician(self):
+        support_request = self.create_request()
+
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse(
+                "support:assign_technician",
+                args=[support_request.pk],
+            ),
+            {
+                "technician": self.technician.pk,
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertEqual(
+            support_request.assigned_to,
+            self.technician,
+        )
+
+        activity = support_request.activities.get(
+            activity_type="ASSIGNED",
+        )
+
+        self.assertEqual(activity.user, self.admin)
+        self.assertEqual(
+            activity.details,
+            f"Assigned to {self.technician.username}.",
+        )
+
+    # TC41: Administrator can remove an existing technician assignment.
+
+    def test_administrator_can_unassign_technician(self):
+        support_request = self.create_request(
+            assigned_to=self.technician,
+        )
+
+        self.client.force_login(self.admin)
+
+        response = self.client.post(
+            reverse(
+                "support:assign_technician",
+                args=[support_request.pk],
+            ),
+            {
+                "technician": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+
+        support_request.refresh_from_db()
+
+        self.assertIsNone(support_request.assigned_to)
+
+        activity = support_request.activities.get(
+            activity_type="ASSIGNED",
+        )
+
+        self.assertEqual(activity.user, self.admin)
+        self.assertEqual(
+            activity.details,
+            "Technician assignment removed.",
+        )
+
+    # TC42: Status transitions follow the complete role-based permission matrix.
+
+    def test_status_transition_matrix_for_all_roles(self):
+        expected_transitions = {
+            Roles.STAFF: {
+                SupportRequest.Status.OPEN: (),
+                SupportRequest.Status.IN_PROGRESS: (),
+                SupportRequest.Status.ON_HOLD: (),
+                SupportRequest.Status.RESOLVED: (),
+                SupportRequest.Status.CLOSED: (),
+            },
+            Roles.TECHNICIAN: {
+                SupportRequest.Status.OPEN: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.ON_HOLD,
+                ),
+                SupportRequest.Status.IN_PROGRESS: (
+                    SupportRequest.Status.ON_HOLD,
+                    SupportRequest.Status.RESOLVED,
+                ),
+                SupportRequest.Status.ON_HOLD: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.RESOLVED,
+                ),
+                SupportRequest.Status.RESOLVED: (),
+                SupportRequest.Status.CLOSED: (),
+            },
+            Roles.MANAGER: {
+                SupportRequest.Status.OPEN: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.ON_HOLD,
+                ),
+                SupportRequest.Status.IN_PROGRESS: (
+                    SupportRequest.Status.ON_HOLD,
+                    SupportRequest.Status.RESOLVED,
+                ),
+                SupportRequest.Status.ON_HOLD: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.RESOLVED,
+                ),
+                SupportRequest.Status.RESOLVED: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.CLOSED,
+                ),
+                SupportRequest.Status.CLOSED: (),
+            },
+            Roles.ADMINISTRATOR: {
+                SupportRequest.Status.OPEN: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.ON_HOLD,
+                ),
+                SupportRequest.Status.IN_PROGRESS: (
+                    SupportRequest.Status.ON_HOLD,
+                    SupportRequest.Status.RESOLVED,
+                ),
+                SupportRequest.Status.ON_HOLD: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.RESOLVED,
+                ),
+                SupportRequest.Status.RESOLVED: (
+                    SupportRequest.Status.IN_PROGRESS,
+                    SupportRequest.Status.CLOSED,
+                ),
+                SupportRequest.Status.CLOSED: (),
+            },
+        }
+
+        users = {
+            Roles.STAFF: self.staff,
+            Roles.TECHNICIAN: self.technician,
+            Roles.MANAGER: self.manager,
+            Roles.ADMINISTRATOR: self.admin,
+        }
+
+        for role, statuses in expected_transitions.items():
+            user = users[role]
+
+            for current_status, expected in statuses.items():
+                with self.subTest(
+                    role=role,
+                    current_status=current_status,
+                ):
+                    actual = permitted_status_transitions(
+                        user,
+                        current_status,
+                    )
+
+                    self.assertEqual(
+                        actual,
+                        expected,
+                    )

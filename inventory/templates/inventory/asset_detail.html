@@ -116,7 +116,7 @@
                 <tr>
                     <th>
                         <a class="table-sort-link"
-                        href="{{ history_sorting.sort_urls.request }}">
+                           href="{{ history_sorting.sort_urls.request }}">
                             Request
                             <span class="sort-indicator">
                                 {% if history_sorting.sort_by == "request" %}
@@ -225,6 +225,49 @@
                 {% endfor %}
             </tbody>
         </table>
+
+        {% if related_requests.has_other_pages %}
+            <div class="pagination-bar">
+
+                <span class="pagination-status">
+                    Showing {{ related_requests.start_index }}–{{ related_requests.end_index }}
+                    of {{ related_requests.paginator.count }} support requests
+                </span>
+
+                <div class="pagination-controls"
+                     role="navigation"
+                     aria-label="Support request history pages">
+
+                    {% if related_requests.has_previous %}
+                        <a class="button secondary"
+                           href="{{ previous_page_url }}">
+                            Previous
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Previous
+                        </span>
+                    {% endif %}
+
+                    <span class="pagination-page" aria-current="page">
+                        Page {{ related_requests.number }}
+                        of {{ related_requests.paginator.num_pages }}
+                    </span>
+
+                    {% if related_requests.has_next %}
+                        <a class="button"
+                           href="{{ next_page_url }}">
+                            Next
+                        </a>
+                    {% else %}
+                        <span class="pagination-disabled" aria-disabled="true">
+                            Next
+                        </span>
+                    {% endif %}
+
+                </div>
+            </div>
+        {% endif %}
 
     {% else %}
 

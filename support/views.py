@@ -490,6 +490,7 @@ def request_list(request):
         },
     )
 
+
 @role_required(
     Roles.STAFF,
     Roles.TECHNICIAN,

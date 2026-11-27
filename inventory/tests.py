@@ -1113,3 +1113,113 @@ class AssetWorkflowTests(TestCase):
         self.assertEqual(page_two_response.context["under_maintenance_assets"], 1)
         self.assertEqual(page_two_response.context["inactive_assets"], 1)
         self.assertEqual(page_two_response.context["retired_assets"], 1)
+
+    # IT29: Asset support request history paginates ten records and retains sorting.
+
+    def test_asset_support_history_paginates_and_retains_sorting(self):
+        requests = []
+
+        for index in range(1, 12):
+            requests.append(
+                self.create_support_request(
+                    f"PAGINATION-HISTORY-REQUEST-{index:02d}",
+                    reporter=self.staff,
+                    assigned_to=self.technician,
+                )
+            )
+
+        self.client.force_login(self.manager)
+
+        url = reverse(
+            "inventory:asset_detail",
+            args=[self.existing_asset.pk],
+        )
+
+        first_response = self.client.get(
+            url,
+            {
+                "history_sort": "priority",
+                "history_direction": "asc",
+            },
+        )
+
+        self.assertEqual(first_response.status_code, 200)
+
+        first_page = first_response.context["related_requests"]
+
+        self.assertEqual(first_page.paginator.count, 11)
+        self.assertEqual(len(first_page), 10)
+        self.assertEqual(first_page.number, 1)
+        self.assertTrue(first_page.has_next())
+
+        self.assertContains(
+            first_response,
+            "history_sort=priority&amp;history_direction=asc&amp;history_page=2#support-request-history",
+        )
+
+        second_response = self.client.get(
+            url,
+            {
+                "history_sort": "priority",
+                "history_direction": "asc",
+                "history_page": "2",
+            },
+        )
+
+        self.assertEqual(second_response.status_code, 200)
+
+        second_page = second_response.context["related_requests"]
+
+        self.assertEqual(len(second_page), 1)
+        self.assertEqual(second_page.number, 2)
+        self.assertFalse(second_page.has_next())
+
+        self.assertEqual(
+            second_page[0].pk,
+            requests[-1].pk,
+        )
+
+    # IT30: Asset support request history handles invalid page numbers.
+
+    def test_asset_support_history_handles_invalid_page_numbers(self):
+        for index in range(1, 12):
+            self.create_support_request(
+                f"INVALID-PAGE-HISTORY-REQUEST-{index:02d}",
+                reporter=self.staff,
+                assigned_to=self.technician,
+            )
+
+        self.client.force_login(self.manager)
+
+        url = reverse(
+            "inventory:asset_detail",
+            args=[self.existing_asset.pk],
+        )
+
+        # An invalid page number falls back to the first page.
+        invalid_response = self.client.get(
+            url,
+            {"history_page": "invalid"},
+        )
+
+        self.assertEqual(invalid_response.status_code, 200)
+        self.assertEqual(
+            invalid_response.context["related_requests"].number,
+            1,
+        )
+
+        # A page number beyond the available range falls back to the last page.
+        out_of_range_response = self.client.get(
+            url,
+            {"history_page": "999"},
+        )
+
+        self.assertEqual(out_of_range_response.status_code, 200)
+        self.assertEqual(
+            out_of_range_response.context["related_requests"].number,
+            2,
+        )
+        self.assertEqual(
+            len(out_of_range_response.context["related_requests"]),
+            1,
+        )

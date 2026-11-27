@@ -222,6 +222,17 @@ def asset_detail(request, pk):
         anchor="support-request-history",
     )
 
+    related_requests = Paginator(
+        related_requests,
+        10,
+    ).get_page(request.GET.get("history_page"))
+    history_pagination = get_pagination_urls(
+        request,
+        related_requests,
+        page_parameter="history_page",
+        anchor="support-request-history",
+    )
+
     return render(
         request,
         "inventory/asset_detail.html",
@@ -229,6 +240,7 @@ def asset_detail(request, pk):
             "asset": asset,
             "related_requests": related_requests,
             "history_sorting": history_sorting,
+            **history_pagination,
         },
     )
 

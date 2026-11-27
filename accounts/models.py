@@ -174,6 +174,7 @@ class AccountSecurityEvent(models.Model):
             f"{account_name}"
         )
 
+
 class LoginRateLimitState(models.Model):
     """
     Persistent per-IP state used to serialize rate-limit checks.

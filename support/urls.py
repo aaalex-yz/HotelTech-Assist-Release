@@ -1,7 +1,6 @@
 from django.urls import path
 
-from . import views
-from . import error_views
+from . import error_views, views
 
 
 app_name = "support"
