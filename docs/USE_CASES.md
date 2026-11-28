@@ -1,8 +1,7 @@
 # HotelTech Assist — Use-Case View
 
-This document describes the use cases supported by the current HotelTech Assist implementation. The actors and permissions are based on the application routes, view-level role checks, forms and the project User Guide.
+This document describes the use cases supported by the current HotelTech Assist implementation. The actors and permissions are based on the application routes, view-level role checks, forms and the project [User Guide](USER_GUIDE.md).
 
-> **Prototype notice:** HotelTech Assist is an academic industry-project prototype, not a live hotel service platform. Use only synthetic or otherwise authorised test data.
 
 ## 1. Actors and system boundary
 
@@ -23,149 +22,152 @@ Each diagram shows only one organisational actor. This avoids the dense web of c
 
 ### 2.1 Staff
 
+Staff can submit requests, view the requests they reported, and browse assets. Request details and asset-related request history are restricted to requests reported by the signed-in Staff member. Staff cannot update priorities or statuses, assign Technicians, or add activity notes.
+
 ```mermaid
-flowchart LR
-    Staff["«actor» Staff"]
+flowchart TB
+    Staff{{"«actor»<br/><b>Staff</b>"}}
 
     subgraph System["HotelTech Assist"]
-        direction TB
-        SignIn([Sign in / sign out])
-        Submit([Submit support request])
-        Own([View own reported requests])
-        Detail([View request details and activity history])
-        Browse([Browse asset register])
-        AssetDetail([View asset details and permitted request history])
+        subgraph Session["Authentication"]
+            SignIn([Sign in /<br/>sign out])
+        end
+
+        subgraph Requests["Support Requests"]
+            Submit([Submit support<br/>request])
+            Own([View own reported<br/>requests])
+            Detail([View request details<br/>and activity history])
+        end
+
+        subgraph Assets["Asset Register"]
+            Browse([Browse asset<br/>register])
+            AssetDetail([View asset details and<br/>permitted request history])
+        end
     end
 
-    Staff --- SignIn
-    Staff --- Submit
-    Staff --- Own
-    Staff --- Detail
-    Staff --- Browse
-    Staff --- AssetDetail
+    Staff --- Session
+    Staff --- Requests
+    Staff --- Assets
 ```
-
-Staff can submit requests, view the requests they reported, and browse assets. Request details and asset-related request history are restricted to requests reported by the signed-in Staff member. Staff cannot update priorities or statuses, assign Technicians, or add activity notes.
 
 ### 2.2 Technician
 
+Technicians can update priority and status, and record activity notes, only for requests currently assigned to them. Closed requests cannot have their priority changed. Available status transitions are restricted by the current status and the Technician workflow in [Section 4](#4-workflow-constraints-represented-by-the-use-cases). Asset-related request history is limited to requests assigned to the signed-in Technician.
+
 ```mermaid
-flowchart LR
-    Technician["«actor» Technician"]
+flowchart TB
+    Technician{{"«actor»<br/><b>Technician</b>"}}
 
     subgraph System["HotelTech Assist"]
-        direction TB
-        SignIn([Sign in / sign out])
-        Submit([Submit support request])
-        Assigned([View currently assigned requests])
-        Detail([View request details and activity history])
-        Priority([Update priority of assigned request])
-        Status([Update status of assigned request])
-        Note([Record activity note on assigned request])
-        Browse([Browse asset register])
-        AssetDetail([View asset details and permitted request history])
+        subgraph Session["Authentication"]
+            SignIn([Sign in /<br/>sign out])
+        end
+
+        subgraph Requests["Support Requests"]
+            Submit([Submit support<br/>request])
+            Assigned([View currently<br/>assigned requests])
+            Detail([View request details<br/>and activity history])
+            Priority([Update priority of<br/>assigned request])
+            Status([Update status of<br/>assigned request])
+            Note([Record activity note<br/>on assigned request])
+        end
+
+        subgraph Assets["Asset Register"]
+            Browse([Browse asset<br/>register])
+            AssetDetail([View asset details and<br/>permitted request history])
+        end
     end
 
-    Technician --- SignIn
-    Technician --- Submit
-    Technician --- Assigned
-    Technician --- Detail
-    Technician --- Priority
-    Technician --- Status
-    Technician --- Note
-    Technician --- Browse
-    Technician --- AssetDetail
+    Technician --- Assets
+    Technician --- Requests
+    Technician --- Session
 ```
-
-Technicians can update priority and status, and record activity notes, only for requests currently assigned to them. Closed requests cannot have their priority changed. Available status transitions are restricted by the current status and the Technician workflow in Section 4. Asset-related request history is limited to requests assigned to the signed-in Technician.
 
 ### 2.3 Manager
 
+Managers can review and manage all requests, update priorities and permitted statuses, record activity, and assign or unassign Technicians. They can browse all asset records, register and edit assets, and access the Management Dashboard and Account Security dashboard. Managers can unlock active, locked Staff and Technician accounts only.
+
 ```mermaid
-flowchart LR
-    Manager["«actor» Manager"]
+flowchart TB
+    Manager{{"«actor»<br/><b>Manager</b>"}}
 
     subgraph System["HotelTech Assist"]
-        direction TB
-        SignIn([Sign in / sign out])
-        Submit([Submit support request])
-        All([View all support requests])
-        Detail([View request details and activity history])
-        Priority([Update request priority])
-        Status([Update request status])
-        Note([Record request activity note])
-        Assign([Assign / unassign Technician])
-        Browse([Browse asset register])
-        AssetDetail([View asset details and request history])
-        Register([Register asset])
-        EditAsset([Edit asset])
-        Dashboard([View Management Dashboard])
-        Security([Review locked accounts and security events])
-        Unlock([Unlock active Staff / Technician account])
+        subgraph Session["Authentication"]
+            SignIn([Sign in /<br/>sign out])
+        end
+
+        subgraph Requests["Support Requests"]
+            Submit([Submit support<br/>request])
+            All([View all support<br/>requests])
+            Detail([View request details<br/>and activity history])
+            Priority([Update request<br/>priority])
+            Status([Update request<br/>status])
+            Note([Record request<br/>activity note])
+            Assign([Assign / unassign<br/>Technician])
+        end
+
+        subgraph Assets["Asset Register"]
+            Browse([Browse asset<br/>register])
+            AssetDetail([View asset details<br/>and request history])
+            Register([Register<br/>asset])
+            EditAsset([Edit<br/>asset])
+        end
+
+        subgraph Admin["Management & Security"]
+            Dashboard([View Management<br/>Dashboard])
+            Security([Review locked accounts<br/>and security events])
+            Unlock([Unlock active Staff /<br/>Technician account])
+        end
     end
 
-    Manager --- SignIn
-    Manager --- Submit
-    Manager --- All
-    Manager --- Detail
-    Manager --- Priority
-    Manager --- Status
-    Manager --- Note
-    Manager --- Assign
-    Manager --- Browse
-    Manager --- AssetDetail
-    Manager --- Register
-    Manager --- EditAsset
-    Manager --- Dashboard
-    Manager --- Security
-    Manager --- Unlock
+    Manager --- Session
+    Manager --- Requests
+    Manager --- Assets
+    Manager --- Admin
 ```
-
-Managers can review and manage all requests, update priorities and permitted statuses, record activity, and assign or unassign Technicians. They can browse all asset records, register and edit assets, and access the Management Dashboard and Account Security dashboard. Managers can unlock active, locked Staff and Technician accounts only.
 
 ### 2.4 Administrator
 
+Administrators have the same operational capabilities as Managers. Their account-unlock authority is broader: they can unlock any active, locked account. Inactive accounts cannot be unlocked through this workflow and require separate Administrator review.
+
 ```mermaid
-flowchart LR
-    Administrator["«actor» Administrator"]
+flowchart TB
+    Administrator{{"«actor»<br/><b>Administrator</b>"}}
 
     subgraph System["HotelTech Assist"]
-        direction TB
-        SignIn([Sign in / sign out])
-        Submit([Submit support request])
-        All([View all support requests])
-        Detail([View request details and activity history])
-        Priority([Update request priority])
-        Status([Update request status])
-        Note([Record request activity note])
-        Assign([Assign / unassign Technician])
-        Browse([Browse asset register])
-        AssetDetail([View asset details and request history])
-        Register([Register asset])
-        EditAsset([Edit asset])
-        Dashboard([View Management Dashboard])
-        Security([Review locked accounts and security events])
-        Unlock([Unlock any active locked account])
+        subgraph Session["Authentication"]
+            SignIn([Sign in /<br/>sign out])
+        end
+
+        subgraph Requests["Support Requests"]
+            Submit([Submit support<br/>request])
+            All([View all support<br/>requests])
+            Detail([View request details<br/>and activity history])
+            Priority([Update request<br/>priority])
+            Status([Update request<br/>status])
+            Note([Record request<br/>activity note])
+            Assign([Assign / unassign<br/>Technician])
+        end
+
+        subgraph Assets["Asset Register"]
+            Browse([Browse asset<br/>register])
+            AssetDetail([View asset details<br/>and request history])
+            Register([Register<br/>asset])
+            EditAsset([Edit<br/>asset])
+        end
+
+        subgraph Admin["Management & Security"]
+            Dashboard([View Management<br/>Dashboard])
+            Security([Review locked accounts<br/>and security events])
+            Unlock([Unlock any active<br/>locked account])
+        end
     end
 
-    Administrator --- SignIn
-    Administrator --- Submit
-    Administrator --- All
-    Administrator --- Detail
-    Administrator --- Priority
-    Administrator --- Status
-    Administrator --- Note
-    Administrator --- Assign
-    Administrator --- Browse
-    Administrator --- AssetDetail
-    Administrator --- Register
-    Administrator --- EditAsset
-    Administrator --- Dashboard
-    Administrator --- Security
-    Administrator --- Unlock
+    Administrator --- Session
+    Administrator --- Requests
+    Administrator --- Assets
+    Administrator --- Admin
 ```
-
-Administrators have the same operational capabilities as Managers. Their account-unlock authority is broader: they can unlock any active, locked account. Inactive accounts cannot be unlocked through this workflow and require separate Administrator review.
 
 ## 3. Management and account-security use cases
 
@@ -181,15 +183,9 @@ The Manager and Administrator diagrams above include the management and account-
 
 ### Support-request status transitions
 
-| Current status | Technician | Manager / Administrator |
-|---|---|---|
-| Open | In Progress, On Hold | In Progress, On Hold |
-| In Progress | On Hold, Resolved | On Hold, Resolved |
-| On Hold | In Progress, Resolved | In Progress, Resolved |
-| Resolved | No further transition | In Progress, Closed |
-| Closed | No further transition | No further transition |
+The application restricts status transitions according to the request's current status and the user's organisational role. Technicians can update only requests currently assigned to them. Managers and Administrators have broader status-management permissions, including reopening resolved requests and closing them. Closed requests are terminal and cannot be transitioned further.
 
-A Technician must still be assigned to the request when performing a priority or status update. The application rechecks the assignment and current request state while processing the update.
+For the complete role-based transition matrix, see [Support requests](USER_GUIDE.md#2-support-requests) in the [User Guide](USER_GUIDE.md).
 
 ### Authentication and administration qualifications
 
@@ -211,7 +207,7 @@ The following functions are not represented because they are not provided as ord
 
 This use-case view was derived from:
 
-1. `docs/USER_GUIDE.md` — documented role workflows, visibility, permissions and status transitions.
+1. [User Guide](USER_GUIDE.md) — documented role workflows, visibility, permissions and status transitions.
 2. `config/urls.py`, `support/urls.py`, `inventory/urls.py` and the corresponding view modules — implemented routes and access controls.
 3. `accounts/permissions.py` and `accounts/views.py` — organisational role checks and account-unlock rules.
 4. `support/forms.py` and `inventory/forms.py` — validation and available form actions.

@@ -101,7 +101,7 @@ Django superuser accounts also receive the elevated permissions provided by the 
 | Configuration | python-dotenv |
 | Automated testing | pytest, pytest-django and pytest-xdist |
 
-Package versions are pinned in [`requirements.txt`](requirements.txt). The Python and PostgreSQL versions above describe the development environment used for this project; they are not a formal compatibility matrix.
+These versions describe the development and test environment used for this project. They are not a formal compatibility guarantee for other operating systems, versions or deployment environments. Python package requirements are pinned in [`requirements.txt`](requirements.txt).
 
 ## Application structure
 
@@ -228,7 +228,7 @@ Third-party assets remain subject to their respective licences and terms. Their 
 | `support/static/support/images/forms/add-edit-assets.webp` | Photo by [Kevin Ache](https://unsplash.com/@kevinache) on [Unsplash](https://unsplash.com/photos/a-rack-of-servers-in-a-server-room-2JJ3wBHu4_0). | Unsplash License |
 | `support/static/support/images/forms/support-request.webp` | Photo by [Pakata Goh](https://unsplash.com/@pakata) on [Unsplash](https://unsplash.com/photos/smartphone-on-keyboard-dock-Gt1OIaxJe_A). | Unsplash License |
 
-### Asset licensing conditions
+### Third-party asset reuse conditions
 
 - Original project artwork is covered by the MIT License, provided the project author holds the necessary rights to grant that licence.
 - The incorporated With Icons component retains its own copyright and MIT licence notice.
@@ -236,7 +236,7 @@ Third-party assets remain subject to their respective licences and terms. Their 
 - Third-party assets must not be treated as original HotelTech Assist artwork or as being independently relicensed under the project's MIT License.
 - Reuse of third-party assets must comply with the relevant original licence and any applicable restrictions.
 
-For complete third-party copyright notices, attribution details and licence information, see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+For complete third-party copyright notices, attribution details and licence information, see the [Third-Party Notices](THIRD_PARTY_NOTICES.md).
 
 ## Licensing
 
@@ -244,4 +244,4 @@ Original source code, project documentation and original artwork created by `aaa
 
 This licence does not replace or override the licences applicable to third-party components, photographs, software dependencies or other third-party materials.
 
-See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for third-party copyright notices, attributions and applicable licence information.
+See the [Third-Party Notices](THIRD_PARTY_NOTICES.md) for third-party copyright notices, attributions and applicable licence information.

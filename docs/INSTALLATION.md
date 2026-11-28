@@ -34,11 +34,11 @@ The application uses PostgreSQL. SQLite is not configured as a supported applica
 Use GitHub Desktop to clone the repository, or run the following commands in PowerShell:
 
 ```powershell
-$RepositoryUrl = "https://github.com/aaalex-yz/HotelTech-Assist.git"
+$RepositoryUrl = "https://github.com/aaalex-yz/HotelTech-Assist-Release.git"
 $RepositoryBranch = "master"
 
 git clone --branch $RepositoryBranch --single-branch $RepositoryUrl
-Set-Location HotelTech-Assist
+Set-Location HotelTech-Assist-Release
 ```
 
 Run the remaining commands from the project root, the directory containing `manage.py` and `requirements.txt`.
@@ -121,7 +121,7 @@ Copy-Item .env.example .env
 Open `.env` and replace the placeholder values with your local settings:
 
 - `DJANGO_SECRET_KEY`: paste the newly generated Django secret key.
-- `DB_PASSWORD`: enter the password assigned to the `hoteltech_user` PostgreSQL role in Section 5.
+- `DB_PASSWORD`: enter the password assigned to the `hoteltech_user` PostgreSQL role in [Section 5](#5-create-the-postgresql-database-and-application-role).
 
 Save the file as `.env`, not `.env.txt`.
 
@@ -166,14 +166,12 @@ Run the initial data command:
 python manage.py seed_data
 ```
 
-This command creates or updates the prototype's fictional reference data:
+This command creates or updates the reference records required by the application. It does not create demonstration user accounts, assets or support requests; those are generated separately by the optional `seed_demo_data` command in [Section 10](#10-optional-load-synthetic-demonstration-data). Specifically, it populates:
 
 - Four application roles: Staff, Technician, Manager and Administrator.
 - Ten departments.
 - Eight hotel locations.
 - Eight asset categories.
-
-The command uses update-or-create operations for roles and departments and get-or-create operations for locations and categories. It can be run again without deliberately duplicating those reference records.
 
 ## 9. Create an administrator account
 
@@ -195,16 +193,14 @@ For a populated demonstration environment, run:
 python manage.py seed_demo_data
 ```
 
-Run `seed_data` first. The demonstration command expects the reference roles, departments, locations and asset categories to exist.
-
-The command creates or updates a repeatable synthetic dataset containing:
+Run `seed_data` first (see [Section 8](#8-populate-initial-reference-data)). Unlike `seed_data`, which creates core reference records, this command populates a repeatable synthetic dataset containing:
 
 - 11 demonstration user accounts: six Staff, three Technicians and two Managers.
 - 40 demonstration assets across the eight asset categories.
 - 120 demonstration support requests.
 - Associated request activity records and status histories.
 
-The dataset includes requests with and without linked assets, a range of priorities and statuses, and assets with both single and repeated recorded incidents. It is synthetic and must not be interpreted as real hotel operational data.
+The dataset includes requests with and without linked assets, a range of priorities and statuses, and assets with both single and repeated recorded incidents. All generated records are synthetic and must not be interpreted as real hotel operational data.
 
 **Demonstration account passwords are not preconfigured.** Newly created demonstration accounts are assigned unusable passwords. Set a password for each account you intend to use by running the command shown below with the relevant username:
 
@@ -288,7 +284,7 @@ git diff --check
 | Database does not exist | Confirm that `hoteltech_assist` was created and that `DB_NAME` matches its name. |
 | Permission denied when creating a test database | Confirm that the configured local PostgreSQL role has the `CREATEDB` privilege. |
 | Missing database tables or `relation does not exist` errors | Run `python manage.py migrate` using the correct `.env` database configuration. |
-| PowerShell cannot run `Activate.ps1` | Use the process-scoped execution-policy command in Section 4, then activate the virtual environment again. |
+| PowerShell cannot run `Activate.ps1` | Use the process-scoped execution-policy command in [Section 4](#4-create-and-activate-a-virtual-environment), then activate the virtual environment again. |
 | Static files do not load in the browser | Start the local server with `python manage.py runserver --insecure` and check that the browser is using the local application URL. |
 | Host header rejected | Check `ALLOWED_HOSTS` in `.env` and include the hostname being used, such as `127.0.0.1` or `localhost`. |
 

@@ -10,58 +10,45 @@ The architecture does not include a REST API, a separate frontend application, b
 
 ## 2. High-level architecture
 
+HotelTech Assist routes browser requests through Django's middleware pipeline and `config` URL dispatcher into three installed application modules (`accounts`, `support` and `inventory`) alongside core Django framework services. The `config` package provides project settings, root routing and shared table helpers rather than acting as a separate deployed service, while `inventory` and `support` share a direct dependency to link support requests with asset records and incident histories.
+
 ```mermaid
-flowchart TB
-    USER["Hotel employee or authorised administrator"]
-    BROWSER["Web browser"]
+flowchart LR
+    USER{{"«actor»<br/><b>Hotel Employee /<br/>Administrator</b>"}}
+    BROWSER["<b>Web Browser</b><br/>HTML · CSS · JS · Images"]
 
-    subgraph WEBAPP["HotelTech Assist — Django web application"]
-        direction TB
-        MIDDLEWARE["Django request middleware pipeline\nTrusted-proxy handling · security and CSP\nsessions · common · CSRF · authentication\nmessages · locked-account handling · frame protection"]
-        CFG["config project package\nSettings and root URL configuration\nShared table sorting and pagination"]
-        ROUTER["Root URL dispatcher\nconfig/urls.py"]
+    subgraph WEBAPP["HotelTech Assist — Django Web Application"]
+        CFG["<b>config Project Package</b><br/>Settings · Root URLs · Table Helpers"]
+        MIDDLEWARE["<b>Django Middleware Pipeline</b><br/>Proxy · Security/CSP · Session · CSRF · Auth · Lockout"]
+        ROUTER["<b>Root URL Dispatcher</b><br/>config/urls.py"]
 
-        subgraph APP_LAYER["Installed Django application modules"]
-            direction LR
-            ACC["accounts\nSecure login and password routes\nRoles and access checks\nAccount lockout and security events"]
-            SUP["support\nSupport request workflows\nAssignment and status / priority updates\nActivity history and management dashboard"]
-            INV["inventory\nAsset register\nAsset search and details\nAsset registration and maintenance"]
-            INV <-->|"Asset references and related request history"| SUP
-        end
+        ACC["<b>accounts</b><br/>Auth · Roles · Lockout & Security"]
+        SUP["<b>support</b><br/>Requests · Workflow · Dashboard"]
+        INV["<b>inventory</b><br/>Asset Register · Search · Maintenance"]
+        DJANGO["<b>Django Services</b><br/>Sessions · Messages · Admin · Static"]
 
-        DJANGO["Django framework services\nAuthentication · sessions · messages\nAdministration · templates · static files"]
-        ORM["Django models and ORM"]
-        TEMPLATES["Django template rendering\nServer-generated HTML responses"]
-        STATIC["Application static assets\nCSS · JavaScript · images"]
+        ORM["<b>Django Models & ORM</b>"]
+        TEMPLATES["<b>Django Templates</b><br/>Server-rendered HTML"]
+        STATIC["<b>Static Assets</b><br/>CSS · JavaScript · Images"]
+
+        CFG -. "configures" .-> MIDDLEWARE
+        MIDDLEWARE --> ROUTER
+        ROUTER --> ACC & SUP & INV & DJANGO
+        CFG -. "table helpers" .-> SUP & INV
+        INV <-->|"Asset links &<br/>history"| SUP
+        ACC & SUP & INV & DJANGO --> ORM
+        ACC & SUP & INV & DJANGO --> TEMPLATES
+        DJANGO --> STATIC
     end
 
-    DB[("PostgreSQL database")]
+    DB[("<b>PostgreSQL</b><br/>Database")]
 
     USER --> BROWSER
-    BROWSER -->|"HTTP / HTTPS request"| MIDDLEWARE
-    MIDDLEWARE --> ROUTER
-    CFG -. "configures" .-> MIDDLEWARE
-    CFG --> ROUTER
-    ROUTER --> ACC
-    ROUTER --> SUP
-    ROUTER --> INV
-    ROUTER --> DJANGO
-    CFG -. "shared table helpers" .-> SUP
-    CFG -. "shared table helpers" .-> INV
-    ACC --> ORM
-    SUP --> ORM
-    INV --> ORM
-    DJANGO --> ORM
-    ORM <-->|"SQL through Django database backend"| DB
-    ACC --> TEMPLATES
-    SUP --> TEMPLATES
-    INV --> TEMPLATES
-    DJANGO --> TEMPLATES
-    TEMPLATES -->|"HTML response"| BROWSER
-    STATIC -->|"CSS / JavaScript / image requests"| BROWSER
+    BROWSER -->|"HTTP / HTTPS<br/>request"| MIDDLEWARE
+    TEMPLATES -->|"HTML<br/>response"| BROWSER
+    STATIC -->|"Asset<br/>response"| BROWSER
+    ORM <-->|"SQL"| DB
 ```
-
-The diagram separates the main request path from the framework services used by the application. The three installed Django application modules are `accounts`, `support` and `inventory`. The `config` package is the Django project package: it supplies settings, root URL routing and shared table utilities; it is not a fourth installed application or a separate deployed service. The `inventory` and `support` modules have an explicit cross-module dependency: support requests may reference assets, and asset detail pages retrieve their associated support-request history.
 
 ## 3. Main components and responsibilities
 
