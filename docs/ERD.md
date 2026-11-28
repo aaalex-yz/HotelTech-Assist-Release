@@ -10,7 +10,7 @@ This document records the data model implemented by the current HotelTech Assist
 
 The preliminary design contained seven entities: `ROLE`, `USER`, `LOCATION`, `ASSET_CATEGORY`, `ASSET`, `SUPPORT_REQUEST`, and `REQUEST_ACTIVITY`. The implemented application retains those core concepts and adds three application models: `DEPARTMENT`, `ACCOUNT_SECURITY_EVENT`, and `LOGIN_RATE_LIMIT_STATE`. The implemented `User` model also extends Django's `AbstractUser`.
 
-The main ERD contains all ten application entities. It shows the columns relevant to the application schema, primary and foreign keys, unique attributes, nullable relationships, and one-to-many cardinalities. Framework-managed tables used for Django authentication, permissions, sessions, and administration are described in Section 6.
+The main ERD contains all ten application entities. It shows the columns relevant to the application schema, primary and foreign keys, unique attributes, nullable relationships, and one-to-many cardinalities. Framework-managed tables used for Django authentication, permissions, sessions, and administration are described in [Section 6](#6-django-framework-managed-supporting-tables).
 
 The ERD uses readable entity labels. Their corresponding PostgreSQL table names are:
 
@@ -31,6 +31,8 @@ The ERD uses readable entity labels. Their corresponding PostgreSQL table names 
 
 ```mermaid
 erDiagram
+    direction LR
+
     ROLE o|--o{ APP_USER : "role (optional)"
     DEPARTMENT o|--o{ APP_USER : "department (optional)"
 
@@ -48,6 +50,7 @@ erDiagram
     APP_USER o|--o{ ACCOUNT_SECURITY_EVENT : "account (optional)"
     APP_USER o|--o{ ACCOUNT_SECURITY_EVENT : "actor (optional)"
 
+    %% Accounts Module
     ROLE {
         BIGINT id PK
         VARCHAR role_name UK "max 50"
@@ -63,34 +66,34 @@ erDiagram
 
     APP_USER {
         BIGINT id PK
-        VARCHAR password "max 128; AbstractUser"
-        TIMESTAMPTZ last_login "nullable; AbstractUser"
-        BOOLEAN is_superuser "AbstractUser"
-        VARCHAR username UK "max 150; AbstractUser"
-        VARCHAR first_name "max 150; AbstractUser"
-        VARCHAR last_name "max 150; AbstractUser"
-        VARCHAR email "max 254; not unique"
-        BOOLEAN is_staff "AbstractUser"
-        BOOLEAN is_active "AbstractUser"
-        TIMESTAMPTZ date_joined "AbstractUser"
-        VARCHAR work_email UK "max 254"
         BIGINT role_id FK "nullable"
         BIGINT department_id FK "nullable"
+        VARCHAR username UK "max 150; inherited"
+        VARCHAR work_email UK "max 254"
+        VARCHAR email "max 254; inherited"
+        VARCHAR first_name "max 150; inherited"
+        VARCHAR last_name "max 150; inherited"
+        VARCHAR password "max 128; inherited"
+        BOOLEAN is_active "inherited"
+        BOOLEAN is_staff "inherited"
+        BOOLEAN is_superuser "inherited"
         SMALLINT failed_login_attempts
         BOOLEAN is_locked
         TIMESTAMPTZ locked_at "nullable"
+        TIMESTAMPTZ last_login "nullable; inherited"
+        TIMESTAMPTZ date_joined "inherited"
     }
 
     ACCOUNT_SECURITY_EVENT {
         BIGINT id PK
+        BIGINT account_id FK "nullable"
+        BIGINT actor_id FK "nullable"
         VARCHAR event_type "max 30"
         VARCHAR username_attempted "max 150"
         INET ip_address "nullable"
         VARCHAR user_agent "max 512"
         TEXT details
         TIMESTAMPTZ created_at
-        BIGINT account_id FK "nullable"
-        BIGINT actor_id FK "nullable"
     }
 
     LOGIN_RATE_LIMIT_STATE {
@@ -100,6 +103,7 @@ erDiagram
         TIMESTAMPTZ updated_at
     }
 
+    %% Inventory Module
     LOCATION {
         BIGINT id PK
         VARCHAR location_code UK "max 50"
@@ -112,30 +116,31 @@ erDiagram
 
     ASSET {
         BIGINT id PK
-        VARCHAR asset_tag UK "max 50"
-        VARCHAR asset_status "max 20"
         BIGINT category_id FK
         BIGINT location_id FK
+        VARCHAR asset_tag UK "max 50"
+        VARCHAR asset_status "max 20"
     }
 
+    %% Support Module
     SUPPORT_REQUEST {
         BIGINT id PK
+        BIGINT location_id FK
+        BIGINT reporter_id FK
+        BIGINT assigned_to_id FK "nullable"
+        BIGINT asset_id FK "nullable"
         VARCHAR priority "max 10"
         VARCHAR status "max 20"
         TEXT description
-        BIGINT asset_id FK "nullable"
-        BIGINT assigned_to_id FK "nullable"
-        BIGINT location_id FK
-        BIGINT reporter_id FK
     }
 
     REQUEST_ACTIVITY {
         BIGINT id PK
+        BIGINT request_id FK
+        BIGINT user_id FK
         VARCHAR activity_type "max 50"
         TEXT details
         TIMESTAMPTZ recorded_at
-        BIGINT user_id FK
-        BIGINT request_id FK
     }
 ```
 

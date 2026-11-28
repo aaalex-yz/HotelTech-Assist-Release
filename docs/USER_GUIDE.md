@@ -2,7 +2,8 @@
 
 This guide explains the main workflows available to the four organisational roles in HotelTech Assist: Staff, Technician, Manager and Administrator. It describes the current academic prototype as implemented; available actions depend on the signed-in user's role and, for Technicians, request assignment.
 
-> **Prototype notice:** HotelTech Assist is an academic demonstration system, not a live hotel service platform. Use only synthetic or otherwise authorised test data. Do not enter guest, payment, employee-sensitive or other real operational information.
+> [!IMPORTANT]
+> HotelTech Assist is an academic prototype, not a production hotel system. Use synthetic or otherwise authorised test data only. Do not connect it to live hotel systems or enter real guest, employee or operational records.
 
 ## 1. Sign in and navigate
 
@@ -113,7 +114,7 @@ The Management Dashboard provides an overview of support operations and register
 
 - Support request totals and summaries by priority and status.
 - Counts of active, under-maintenance, inactive and retired assets.
-- High- and critical-priority active request counts, and unassigned active request counts.
+- Active requests with High or Critical priority, and unassigned active request counts.
 - Request distribution across the five locations with the highest request volumes.
 - Recent support requests and recent request activity.
 - A repeated-incident view for assets linked to two or more support requests.
